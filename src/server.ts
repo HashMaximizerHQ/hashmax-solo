@@ -15,10 +15,10 @@
 //   HM_VARDIFF      1                        1=on, 0=off
 //   HM_TARGET_SHARE_SEC 12                   auto-ramp aim: ~1 advertised share this often
 //   HM_POLL_MS      3000                     template refresh interval
-//   HM_REPORT_URL   https://www.rayyork.com/api/bch/report   durable stats ingest (HM)
+//   HM_REPORT_URL   https://www.hashmaximizer.com/api/bch/report   durable stats ingest (HM)
 //   HM_REPORT_SECRET                         shared bearer secret; set = reporting ON
 //   HM_INSTANCE_ID  hashmax-solo-1           stable id for this instance's rows
-//   HM_MINING_URL   https://www.rayyork.com/api/bch/mining   network mining stats (trends+blocks)
+//   HM_MINING_URL   https://www.hashmaximizer.com/api/bch/mining   network mining stats (trends+blocks)
 //   HM_GEO_URL      http://ip-api.com        peer-geolocation base (set empty to turn off the globe map)
 //   HM_CHAIN_BLOCKS 15                       how many recent blocks to show in the chain strip
 
@@ -238,11 +238,6 @@ tr.off{opacity:.45}
 <div class=panel>
 <div class=row><span class=k>Status</span><span id=repstat class="pill wait">&mdash;</span></div>
 <p class=hint id=repmsg style="margin:4px 0 10px">&mdash;</p>
-<div id=repsecretbox style="display:none">
-<label style="display:block;margin:4px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Report secret &mdash; set this on rayyork.com</label>
-<div class=inrow><input id=repsecret type=text readonly spellcheck=false style="font-size:12px"><button class=btn id=repcopy type=button style="margin:0 0 0 8px;padding:8px 12px;white-space:nowrap">Copy</button></div>
-<p class=hint style="margin:6px 0 0;font-size:11px">Paste this into your rayyork.com project on Vercel &rarr; Settings &rarr; Environment Variables &rarr; <b>HM_REPORT_SECRET</b>, then redeploy. Your miners appear on the leaderboard once it matches.</p>
-</div>
 </div>
 </section>
 <section class=section id=sec-rent>
@@ -604,11 +599,10 @@ var pd=(rs&&rs.ok&&rs.difficulty)||(m&&m.ok&&m.difficulty)||d.difficulty;if(pd&&
 renderReport(d.reporting);
 LAST=d;renderRows()}
 function renderReport(rep){if(!rep)return;var ok=rep.on&&rep.lastStatus===200;var rs=g('repstat');
-if(rs){rs.textContent=ok?'LIVE':(rep.on?(rep.lastStatus===401?'SECRET MISMATCH':(rep.lastStatus?'ERROR '+rep.lastStatus:'STARTING…')):'OFF');rs.className='pill '+(ok?'ok':'wait')}
+if(rs){rs.textContent=ok?'LIVE':((rep.lastStatus&&rep.lastStatus!==200)?'RETRYING':'STARTING…');rs.className='pill '+(ok?'ok':'wait')}
 var rm=g('repmsg');
-if(rm){if(ok)rm.textContent='Reporting to the leaderboard — your miners show on rayyork.com/leaderboard.';else if(rep.lastStatus===401)rm.innerHTML='rayyork.com rejected the report (401) — the secret below does not match <b>HM_REPORT_SECRET</b> there yet. Set it to the value below and redeploy.';else if(rep.on)rm.textContent='Secret is ready on this box. Set it on rayyork.com (below) so the leaderboard accepts the reports.';else rm.textContent='No report secret yet — restart the app to generate one.'}
-var box=g('repsecretbox');
-if(box){if(rep.secret&&!ok){box.style.display='';var i=g('repsecret');if(i&&document.activeElement!==i)i.value=rep.secret}else box.style.display='none'}}
+if(rm)rm.textContent=ok?'Reporting to the leaderboard — your miners show on www.hashmaximizer.com/leaderboard.':'Connecting to the leaderboard — your node registers itself automatically; your miners appear on www.hashmaximizer.com/leaderboard within a minute of mining.';
+var box=g('repsecretbox');if(box)box.style.display='none'}
 function setupReport(){var c=g('repcopy');if(c)c.addEventListener('click',function(){var i=g('repsecret');if(!i)return;try{i.select()}catch(e){}try{navigator.clipboard.writeText(i.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}c.textContent='Copied';setTimeout(function(){c.textContent='Copy'},1500)})}
 var LAST=null,SKEY=null,SDIR=-1;
 function hv(s,k){var h=s.hashrate||{};return k==='h5'?(h['5m']||0):k==='h10'?(h['10m']||0):k==='h1h'?(h['1h']||0):(h['24h']||0)}
@@ -679,7 +673,7 @@ async function main() {
   // One source of truth: pull HM's BCH rent-to-block signal every minute (cached) so the
   // dashboard shows the exact same verdict HM computes for the RentToMine board.
   let rentSignal: unknown = null
-  const signalUrl = env('HM_SIGNAL_URL', 'https://www.rayyork.com/api/bch/rent-signal')!
+  const signalUrl = env('HM_SIGNAL_URL', 'https://www.hashmaximizer.com/api/bch/rent-signal')!
   const pullSignal = async () => {
     try { const r = await fetch(signalUrl, { signal: AbortSignal.timeout(8000) }); if (r.ok) rentSignal = await r.json() } catch {}
   }
@@ -691,7 +685,7 @@ async function main() {
   // minute. Opt-in: runs when a report secret is present — either the HM_REPORT_SECRET env, or a
   // file at <HM_STATE_DIR>/report-secret on the persistent volume. The file is the tidy way to
   // carry the secret on Umbrel: it stays out of the public compose and survives app updates.
-  const reportUrl = env('HM_REPORT_URL', 'https://www.rayyork.com/api/bch/report')!
+  const reportUrl = env('HM_REPORT_URL', 'https://www.hashmaximizer.com/api/bch/report')!
   // Node country code (ISO-2), filled in by pullPeers once the node's own IP is geolocated.
   // Declared here (ahead of the reporting closure) so the report never hits a TDZ on first run.
   let homeCc: string | null = null
@@ -776,7 +770,7 @@ async function main() {
   // Network mining stats (difficulty trend, hashrate trend, recent blocks) — pulled from HM's
   // one-source-of-truth endpoint every minute so the app and the site show identical numbers.
   let mining: unknown = null
-  const miningUrl = env('HM_MINING_URL', 'https://www.rayyork.com/api/bch/mining')!
+  const miningUrl = env('HM_MINING_URL', 'https://www.hashmaximizer.com/api/bch/mining')!
   const pullMining = async () => {
     try { const r = await fetch(miningUrl, { signal: AbortSignal.timeout(10000) }); if (r.ok) mining = await r.json() } catch {}
   }
