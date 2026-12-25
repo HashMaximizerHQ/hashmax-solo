@@ -134,7 +134,13 @@ tr.off{opacity:.45}
 .calc select{flex:0 0 auto;width:auto}
 .verdict{margin:16px 0 4px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,rgba(53,255,176,.07),transparent);font-size:15px;line-height:1.55;color:#eafff6}
 .verdict b{color:var(--ph);font-variant-numeric:tabular-nums}
-.globe{position:relative;width:100%;height:380px;margin:14px 0 6px}
+.syncwrap{margin:0 0 16px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(53,255,176,.08),transparent)}
+.syncrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.synctitle{color:var(--ph);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.syncpct{color:#eafff6;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.synctrack{height:12px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--grid);overflow:hidden}
+.syncfill{height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,var(--ph2),var(--ph));box-shadow:0 0 14px rgba(53,255,176,.6);transition:width .7s ease}
+.globe{position:relative;width:100%;height:460px;margin:14px 0 6px}
 .globe canvas{display:block;outline:none}
 .gloading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--dim);letter-spacing:.08em;padding:2px 2px 10px}
@@ -176,6 +182,11 @@ tr.off{opacity:.45}
 <div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate &middot; 10m</div></div>
 <div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share difficulty</div><div class=tilesub id=bestsub>&mdash;</div></div>
 </div>
+<div id=syncwrap class=syncwrap style="display:none">
+<div class=syncrow><span class=synctitle>Initial node sync</span><span id=syncpct class=syncpct>&mdash;</span></div>
+<div class=synctrack><div id=syncfill class=syncfill></div></div>
+<div id=syncsub class=hint style="margin-top:9px">&mdash;</div>
+</div>
 <div class="panel hero">
 <div class=herotop><div class=biglbl>Pool hashrate trend</div><div class=g24lbl>24H</div></div>
 <svg class=graph id=graph viewBox="0 0 640 120" preserveAspectRatio=none>
@@ -212,7 +223,7 @@ tr.off{opacity:.45}
 <div class=herotop><div><div class=big id=peern>&mdash;</div><div class=biglbl>Live connections</div></div>
 <div style="text-align:right"><div class=big id=peerio style="color:var(--ph2)">&mdash;</div><div class=biglbl>Out / in</div></div></div>
 <div class=globe id=globe><div class=gloading id=gloading>mapping the network&hellip;</div></div>
-<div class=legend><span><i style="background:var(--ph2);box-shadow:0 0 8px var(--ph2)"></i>this node</span><span><i style="background:var(--ph)"></i>outbound peer</span><span><i style="background:var(--warn)"></i>inbound peer</span></div>
+<div class=legend><span><i style="background:#5ad8ff;box-shadow:0 0 8px #5ad8ff"></i>this node</span><span><i style="background:#7dffc8;box-shadow:0 0 7px rgba(125,255,200,.7)"></i>outbound peer</span><span><i style="background:#ffb43d;box-shadow:0 0 7px rgba(255,180,61,.6)"></i>inbound peer</span></div>
 <div class=row style="border-top:1px solid var(--grid)"><span class=k>Node</span><span class="v j-node">&mdash;</span></div>
 <div class=row><span class=k>Node version</span><span class=v id=peerver>&mdash;</span></div>
 <div class=row><span class=k>Peers mapped</span><span class=v id=peerloc>&mdash;</span></div>
@@ -362,15 +373,15 @@ if(GLOBE||typeof Globe==='undefined')return;
 var el=document.getElementById('globe');if(!el||!el.clientWidth)return;
 try{
 GLOBE=Globe()(el).width(el.clientWidth).height(el.clientHeight).backgroundColor('rgba(0,0,0,0)')
-.showGlobe(true).showAtmosphere(true).atmosphereColor('#35ffb0').atmosphereAltitude(.17)
-.pointLat('lat').pointLng('lon').pointColor('color').pointAltitude('alt').pointRadius('r').pointsMerge(false)
-.arcColor('color').arcStroke(.45).arcAltitudeAutoScale(.4).arcDashLength(.45).arcDashGap(.25).arcDashInitialGap(function(){return Math.random()}).arcDashAnimateTime(2600)
-.ringColor(function(){return function(q){return 'rgba(39,224,255,'+(1-q)+')'}}).ringMaxRadius(5).ringPropagationSpeed(3.2).ringRepeatPeriod(1200);
+.showGlobe(true).showAtmosphere(true).atmosphereColor('#35ffb0').atmosphereAltitude(.2)
+.pointLat('lat').pointLng('lon').pointColor('color').pointAltitude('alt').pointRadius('r').pointResolution(14).pointsMerge(false)
+.arcColor('color').arcStroke(.68).arcAltitudeAutoScale(.55).arcDashLength(.5).arcDashGap(.22).arcDashInitialGap(function(){return Math.random()}).arcDashAnimateTime(2400)
+.ringColor(function(){return function(q){return 'rgba(90,216,255,'+(1-q)+')'}}).ringMaxRadius(6.5).ringPropagationSpeed(3).ringRepeatPeriod(1100);
 var mat=GLOBE.globeMaterial();if(mat){if(mat.color)mat.color.set('#07140f');if(mat.emissive)mat.emissive.set('#06281e');mat.emissiveIntensity=.5;mat.shininess=4;mat.transparent=true;mat.opacity=.95}
 var c=GLOBE.controls();c.autoRotate=true;c.autoRotateSpeed=.75;c.enableZoom=false;
-GLOBE.pointOfView({lat:22,lng:-20,altitude:2.5});
+GLOBE.pointOfView({lat:22,lng:-20,altitude:2.35});
 GLOBE_READY=true;
-if(typeof topojson!=='undefined'){fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json',{cache:'force-cache'}).then(function(r){return r.json()}).then(function(l){var f=topojson.feature(l,l.objects.countries);GLOBE.hexPolygonsData(f.features).hexPolygonResolution(3).hexPolygonMargin(.3).hexPolygonUseDots(true).hexPolygonColor(function(){return 'rgba(53,255,176,.75)'}).hexPolygonAltitude(.01)}).catch(function(){})}
+if(typeof topojson!=='undefined'){fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json',{cache:'force-cache'}).then(function(r){return r.json()}).then(function(l){var f=topojson.feature(l,l.objects.countries);GLOBE.hexPolygonsData(f.features).hexPolygonResolution(3).hexPolygonMargin(.3).hexPolygonUseDots(true).hexPolygonColor(function(){return 'rgba(53,255,176,.34)'}).hexPolygonAltitude(.01)}).catch(function(){})}
 window.addEventListener('resize',function(){if(GLOBE){var e=document.getElementById('globe');if(e&&e.clientWidth)GLOBE.width(e.clientWidth).height(e.clientHeight)}});
 }catch(e){GLOBE=null}
 }
@@ -380,10 +391,10 @@ if(!GLOBE||!pi)return;
 var home=pi.home,pts=[],arcs=[];
 (pi.peers||[]).forEach(function(p){
 if(p.lat==null||p.lon==null)return;
-pts.push({lat:p.lat,lon:p.lon,color:p.inbound?'#ffcf5c':'#35ffb0',alt:.008,r:.26});
-if(home)arcs.push({startLat:home.lat,startLng:home.lon,endLat:p.lat,endLng:p.lon,color:[p.inbound?'rgba(255,207,92,0)':'rgba(53,255,176,0)',p.inbound?'rgba(255,207,92,.8)':'rgba(39,224,255,.85)']});
+pts.push({lat:p.lat,lon:p.lon,color:p.inbound?'#ffb43d':'#7dffc8',alt:.015,r:.42});
+if(home)arcs.push({startLat:home.lat,startLng:home.lon,endLat:p.lat,endLng:p.lon,color:[p.inbound?'rgba(255,180,61,.2)':'rgba(125,255,200,.2)',p.inbound?'rgba(255,180,61,.95)':'rgba(90,216,255,.98)']});
 });
-if(home)pts.push({lat:home.lat,lon:home.lon,color:'#27e0ff',alt:.02,r:.5});
+if(home)pts.push({lat:home.lat,lon:home.lon,color:'#5ad8ff',alt:.032,r:.82});
 GLOBE.pointsData(pts).arcsData(arcs);
 if(home)GLOBE.ringsData([{lat:home.lat,lng:home.lon}]);
 }
@@ -553,6 +564,13 @@ function age(ts){var s=Date.now()/1000-ts;if(s<0)s=0;if(s<90)return Math.round(s
 function render(d){
 var st=document.getElementById('status');st.textContent=d.status;st.className='pill '+(d.status==='mining-ready'?'ok':'wait');
 ta('.j-node',d.chain+' · height '+d.height+(d.synced?'':' (syncing…)'));
+var sw=g('syncwrap');
+if(sw){if(d.synced){sw.style.display='none'}else{sw.style.display='';
+var vp=(d.verifyProgress||0)*100;if(vp<0)vp=0;if(vp>100)vp=100;
+g('syncpct').textContent=(vp>=99?vp.toFixed(2):vp.toFixed(1))+'%';
+g('syncfill').style.width=vp.toFixed(2)+'%';
+var ss=(d.headers&&d.height)?('Block '+Number(d.height).toLocaleString()+' of '+Number(d.headers).toLocaleString()):'Downloading & verifying the Bitcoin Cash chain';
+g('syncsub').textContent=ss+' — mining starts automatically when sync completes.';}}
 t('job',d.jobHeight==null?'—':d.jobHeight);
 ta('.j-miners',d.miners);ta('.j-best',fd(d.bestDiff));t('blocks',d.blocks);t('fee',d.feePct+'%');
 var bs='no shares yet';if(d.bestDiff>0&&d.difficulty>0){var bp=d.bestDiff/d.difficulty*100;bs=(bp<0.01?bp.toFixed(4):bp.toFixed(2))+'% of a block'}t('bestsub',bs);
@@ -856,16 +874,17 @@ async function main() {
   http.createServer(async (req, res) => {
     const path = (req.url || '/').split('?')[0]
     if (path.endsWith('/stats.json')) {
-      let chain = 'unreachable', synced = false, height = 0, difficulty = 0
+      let chain = 'unreachable', synced = false, height = 0, difficulty = 0, headers = 0, verifyProgress = 0
       try {
         const i = await rpc.call('getblockchaininfo')
-        chain = i.chain; height = i.blocks; difficulty = Number(i.difficulty) || 0
+        chain = i.chain; height = i.blocks; headers = Number(i.headers) || 0; difficulty = Number(i.difficulty) || 0
+        verifyProgress = Number(i.verificationprogress) || 0
         synced = i.initialblockdownload === false && i.verificationprogress > 0.9999
       } catch {}
       const ready = synced && server.currentHeight != null
       const data = {
         status: ready ? 'mining-ready' : (synced ? 'starting' : 'node syncing'),
-        chain, height, synced,
+        chain, height, synced, headers, verifyProgress,
         jobHeight: server.currentHeight,
         difficulty,
         netHashrate: difficulty * 2 ** 32 / 600,      // BCH 10-min target spacing
