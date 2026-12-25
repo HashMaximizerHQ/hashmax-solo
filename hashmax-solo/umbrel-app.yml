@@ -2,6 +2,7 @@ manifestVersion: 1
 id: hashmax-solo
 category: Bitcoin
 name: HashMax Solo
+icon: https://cdn.jsdelivr.net/gh/HashMaximizerHQ/hashmax-solo@main/hashmax-solo/icon.svg
 version: "0.3.0"
 tagline: Sovereign solo Bitcoin Cash mining — bundled node, 0.5% fee, your coins
 description: >-
