@@ -389,6 +389,16 @@ export class StratumServer {
         // param 0 is the miner's user-agent (e.g. "bosminer", "cgminer/4.12.0", "NiceHash/1.0").
         // Kept for the leaderboard miner-type tag; purely informational, never trusted for logic.
         c.agent = String(msg.params?.[0] ?? '').slice(0, 80)
+        // Refuse miners until the node is fully synced and giving us real block templates.
+        // jm.current is null during initial block download (getblocktemplate errors in IBD), so
+        // this never hands out work on a stale/wrong tip. The miner sees a clear error and will
+        // reconnect on its own; the dashboard's sync progress bar shows why.
+        if (!this.o.jm.current) {
+          c.send({ id: msg.id, result: null, error: [20, 'node still syncing — not accepting miners yet', null] })
+          this.log('refused a miner while node is syncing:', c.agent || 'unknown')
+          setTimeout(() => { try { sock.destroy() } catch {} }, 250)
+          return
+        }
         c.send({ id: msg.id, result: [[['mining.set_difficulty', 'hm'], ['mining.notify', 'hm']], c.extranonce1.toString('hex'), EXTRANONCE2_SIZE], error: null })
       } else if (msg.method === 'mining.authorize') {
         c.worker = String(msg.params?.[0] ?? 'anon')

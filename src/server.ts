@@ -403,12 +403,12 @@ function ivClass(s){if(s<300)return 'fast';if(s<900)return 'norm';if(s<1800)retu
 function renderChain(cb){
 var el=document.getElementById('chain');if(!el)return;
 if(!cb||!cb.length){el.innerHTML='<div class=empty style="padding:14px">waiting for blocks…</div>';return}
-var a=cb.slice().sort(function(x,y){return x.height-y.height}),h='';
+var a=cb.slice().sort(function(x,y){return y.height-x.height}),h='';
 for(var i=0;i<a.length;i++){var b=a[i];
-if(i>0){var iv=b.time-a[i-1].time;if(iv<0)iv=0;h+='<div class="clink '+ivClass(iv)+'"><span class=clbl>'+fgap(iv)+'</span><span class=cline></span></div>'}
-h+='<div class="blk'+(i===a.length-1?' tip':'')+'"><div class=bh>#'+b.height+'</div><div class=bt>'+(b.ntx||0)+' tx</div><div class=ba>'+age(b.time)+'</div></div>'}
-el.innerHTML=h;el.scrollLeft=el.scrollWidth;
-if(a.length>1)t('chainavg','avg '+fgap((a[a.length-1].time-a[0].time)/(a.length-1))+' / block')}
+if(i>0){var iv=a[i-1].time-b.time;if(iv<0)iv=0;h+='<div class="clink '+ivClass(iv)+'"><span class=clbl>'+fgap(iv)+'</span><span class=cline></span></div>'}
+h+='<div class="blk'+(i===0?' tip':'')+'"><div class=bh>#'+b.height+'</div><div class=bt>'+(b.ntx||0)+' tx</div><div class=ba>'+age(b.time)+'</div></div>'}
+el.innerHTML=h;el.scrollLeft=0;
+if(a.length>1)t('chainavg','avg '+fgap(Math.abs(a[0].time-a[a.length-1].time)/(a.length-1))+' / block')}
 function showSec(name){var s=document.querySelectorAll('.section');for(var i=0;i<s.length;i++)s[i].classList.toggle('on',s[i].id==='sec-'+name);var n=document.querySelectorAll('.navitem');for(var j=0;j<n.length;j++)n[j].classList.toggle('active',n[j].getAttribute('data-sec')===name);if(name==='node'){initGlobe();if(LAST&&LAST.peers)updateGlobe(LAST.peers);setTimeout(function(){if(GLOBE){var e=document.getElementById('globe');if(e&&e.clientWidth)GLOBE.width(e.clientWidth).height(e.clientHeight)}},60)}try{history.replaceState(null,'','#'+name)}catch(e){}}
 function setupNav(){var n=document.querySelectorAll('.navitem');for(var i=0;i<n.length;i++){(function(b){b.addEventListener('click',function(){showSec(b.getAttribute('data-sec'))})})(n[i])}var hsh=(location.hash||'').replace('#','');var ok=['overview','miners','node','rent','network'];showSec(ok.indexOf(hsh)>=0?hsh:'overview')}
 function mrrStatus(){fetch('mrr/status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(s){var st=g('mrrstat');if(!st)return;
