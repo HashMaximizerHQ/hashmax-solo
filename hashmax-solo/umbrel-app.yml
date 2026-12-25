@@ -1,0 +1,40 @@
+manifestVersion: 1
+id: hashmax-solo
+category: Bitcoin
+name: HashMax Solo
+version: "0.3.0"
+tagline: Sovereign solo Bitcoin Cash mining — bundled node, 0.5% fee, your coins
+description: >-
+  HashMax Solo is a self-contained solo Bitcoin Cash mining endpoint. It ships its own
+  pruned Bitcoin Cash Node, so there is nothing else to install — just open the app, point
+  your SHA-256 miners (Bitaxe, NerdQaxe, Antminer, any Stratum V1 ASIC) at it, and mine BCH
+  directly to your own address. If your hardware finds a block, the reward is paid straight
+  from the coinbase, non-custodially.
+
+
+  A flat 0.5% of found-block rewards supports the public HashMaximizer tracker and
+  development — the lowest fee anywhere, and your miners still keep 99.5%. No pool, no
+  middleman, no account.
+
+
+  The bundled node is pruned (~10–20 GB) and syncs itself on first run; the app serves a
+  live dashboard and starts handing out work the moment the node is ready. Already run a
+  full BCH node? You can point HashMax Solo at it instead and skip the second node.
+developer: HashMaximizer
+website: https://rayyork.com
+dependencies: []
+repo: https://github.com/HashMaximizerHQ/hashmax-solo
+support: https://rayyork.com
+port: 3335
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Ray York
+submission: https://github.com/HashMaximizerHQ/hashmax-solo
+releaseNotes: >-
+  0.3.0 — Redesigned dashboard with a sidebar (Overview, Miners, Node, Rent to mine, Network),
+  Best Share Difficulty featured with how-close-to-a-block context, and a live rotating globe of
+  the node's peers with a block-chain timeline. New: one-click renting — connect your
+  MiningRigRentals account and rent hashrate pointed straight at this node (your API key stays on
+  your device). Updating keeps your synced node.
