@@ -178,8 +178,13 @@ export async function listRentals(creds: MrrCreds) {
   return mrrCall(creds, 'GET', '/rental', { type: 'renter', history: false, limit: 100 })
 }
 
+// Recently completed rentals (history), so the dashboard can show one that just ended.
+export async function listRentalsHistory(creds: MrrCreds) {
+  return mrrCall(creds, 'GET', '/rental', { type: 'renter', history: true, limit: 50 })
+}
+
 // Normalize one rental record for the dashboard: how hard it is actually hashing + when it ends.
-export function normRental(r: any): { id: number; name: string; advTh: number; avgTh: number; percent: number; status: string; endUnix: number; region: string } | null {
+export function normRental(r: any): { id: number; name: string; advTh: number; avgTh: number; percent: number; status: string; endUnix: number; ended: boolean; region: string } | null {
   if (!r) return null
   const id = Number(r.id ?? r.rentalid); if (!id) return null
   const name = String(r.rig?.name ?? r.name ?? ('rental ' + id))
@@ -191,7 +196,9 @@ export function normRental(r: any): { id: number; name: string; advTh: number; a
   const status = (r.status && typeof r.status === 'object') ? String(r.status.status ?? r.status.rental ?? '') : String(r.status ?? '')
   let endUnix = Number(r.end_unix) || 0
   if (!endUnix && r.end) { const ms = Date.parse(String(r.end).replace(' UTC', 'Z').replace(' ', 'T')); if (isFinite(ms)) endUnix = Math.round(ms / 1000) }
-  return { id, name, advTh, avgTh, percent, status, endUnix, region: String(r.region ?? '').toLowerCase() }
+  const nowS = Math.floor(Date.now() / 1000)
+  const ended = (endUnix > 0 && endUnix < nowS) || /complet|expire|\bend|cancel|finish/i.test(status)
+  return { id, name, advTh, avgTh, percent, status, endUnix, ended, region: String(r.region ?? '').toLowerCase() }
 }
 
 // Ensure a saved pool + profile pointed at THIS node exist on the MRR account; cache ids on creds.
