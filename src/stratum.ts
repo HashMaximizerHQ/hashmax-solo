@@ -307,8 +307,10 @@ export class StratumServer {
     const minMinute = nowMin - Math.ceil(windowSec / 60) + 1
     let sum = 0
     for (const [k, v] of a.buckets) if (k >= minMinute) sum += v
-    const elapsed = Math.min(windowSec, Math.max(30, (now - a.firstShareAt) / 1000))
-    return sum * 2 ** 32 / elapsed
+    // Average over the FULL window (standard pool convention). A just-connected worker ramps up
+    // instead of extrapolating its first minute across every column — so 5m/10m/1h/24h differ and
+    // converge to the true rate as it runs, rather than all showing an identical (misleading) value.
+    return sum * 2 ** 32 / windowSec
   }
 
   /** Current total pool hashrate over a window (sum across workers). */
@@ -340,7 +342,14 @@ export class StratumServer {
     if (!worker) return
     let a = this.workers.get(worker)
     if (!a) {
-      a = { worker, label: '', addr: data.addr ?? '', fallback: true, live: 0, accepted: 0, rejected: 0, bestDiff: 0, firstShareAt: 0, lastShareAt: 0, buckets: new Map() }
+      // Derive the display label + payout kind from the stored username the same way a live
+      // authorize does: "address.workername" → the worker name; a bare address/hash → no name
+      // (show the address); a bare name with no address → pays the node default address.
+      const dot = worker.indexOf('.')
+      const isAddr = /^(bitcoincash:)?[qp][a-z0-9]{30,}$/i.test(worker) || /^[0-9a-f]{64}$/i.test(worker)
+      const label = dot >= 0 ? worker.slice(dot + 1) : (isAddr ? '' : worker)
+      const fallback = dot >= 0 ? false : !isAddr
+      a = { worker, label, addr: data.addr ?? '', fallback, live: 0, accepted: 0, rejected: 0, bestDiff: 0, firstShareAt: 0, lastShareAt: 0, buckets: new Map() }
       this.workers.set(worker, a)
     }
     if (data.bestDiff && data.bestDiff > a.bestDiff) a.bestDiff = data.bestDiff
@@ -354,7 +363,7 @@ export class StratumServer {
     const now = Date.now()
     const out: MinerStat[] = []
     for (const a of this.workers.values()) {
-      if (a.live === 0 && a.lastShareAt && now - a.lastShareAt > 86400_000) continue // drop >24h idle
+      if (a.live === 0 && a.lastShareAt && now - a.lastShareAt > 18000_000) continue // keep offline workers visible for 5h, then drop
       const hashrate: Record<string, number> = {}
       for (const w of WINDOWS) hashrate[w.key] = this.hashrateOver(a, w.sec)
       out.push({ worker: a.worker, label: a.label, addr: a.addr, fallback: a.fallback, online: a.live > 0, accepted: a.accepted, rejected: a.rejected, bestDiff: a.bestDiff, agent: a.agent || '', hashrate })
