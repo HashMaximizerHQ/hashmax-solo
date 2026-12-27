@@ -132,6 +132,8 @@ tr.off{opacity:.45}
 .calc input,.calc select{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font:inherit;font-size:15px;font-variant-numeric:tabular-nums;width:100%;min-width:0}
 .calc input:focus,.calc select:focus{outline:none;border-color:var(--ph);box-shadow:0 0 10px rgba(53,255,176,.25)}
 .calc select{flex:0 0 auto;width:auto}
+.pfin{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font:inherit;font-size:14px;margin:0}
+.pfin:focus{outline:none;border-color:var(--ph);box-shadow:0 0 10px rgba(53,255,176,.2)}
 .verdict{margin:16px 0 4px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,rgba(53,255,176,.07),transparent);font-size:15px;line-height:1.55;color:#eafff6}
 .verdict b{color:var(--ph);font-variant-numeric:tabular-nums}
 .syncwrap{margin:0 0 16px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(53,255,176,.08),transparent)}
@@ -180,7 +182,7 @@ tr.off{opacity:.45}
 <div class=secttitle>Overview</div>
 <div class=stats2>
 <div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate &middot; 10m</div></div>
-<div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share difficulty</div><div class=tilesub id=bestsub>&mdash;</div></div>
+<div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub>&mdash;</div></div>
 </div>
 <div id=syncwrap class=syncwrap style="display:none">
 <div class=syncrow><span class=synctitle>Initial node sync</span><span id=syncpct class=syncpct>&mdash;</span></div>
@@ -209,11 +211,11 @@ tr.off{opacity:.45}
 <div class=stats3>
 <div class=tile><div class=big><span class=j-miners>&mdash;</span></div><div class=biglbl>Miners online</div></div>
 <div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate</div></div>
-<div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share difficulty</div></div>
+<div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub2>&mdash;</div></div>
 </div>
 <div class=panel style="padding:6px 16px 14px">
-<div class=tbl><table><thead><tr><th data-sort=label>Worker</th><th data-sort=addr>Address</th><th data-sort=h5>5m</th><th data-sort=h10>10m</th><th data-sort=h1h>1h</th><th data-sort=h24>24h</th><th data-sort=accepted>Acc</th><th data-sort=rejected>Rej</th><th data-sort=bestDiff>Best</th></tr></thead>
-<tbody id=rows><tr><td class=empty colspan=9>scanning for miners&hellip;</td></tr></tbody></table></div>
+<div class=tbl><table><thead><tr><th data-sort=label>Worker</th><th data-sort=addr>Address</th><th data-sort=h5>5m</th><th data-sort=h10>10m</th><th data-sort=h1h>1h</th><th data-sort=h24>24h</th><th data-sort=accepted>Acc</th><th data-sort=rejected>Rej</th><th data-sort=bestDiff24h>Best 24h</th><th data-sort=bestDiff>Best ATH</th></tr></thead>
+<tbody id=rows><tr><td class=empty colspan=10>scanning for miners&hellip;</td></tr></tbody></table></div>
 </div>
 <p class=hint id=hint>&mdash;</p>
 </section>
@@ -238,6 +240,20 @@ tr.off{opacity:.45}
 <div class=panel>
 <div class=row><span class=k>Status</span><span id=repstat class="pill wait">&mdash;</span></div>
 <p class=hint id=repmsg style="margin:4px 0 10px">&mdash;</p>
+</div>
+<h2 style="margin-top:22px">Public profile</h2>
+<div class=panel>
+<p class=hint style="margin:2px 0 12px">Add your creator handles so your miners show up on the leaderboard as <b>you</b>, not just a wallet address &mdash; shown on www.hashmaximizer.com/leaderboard.</p>
+<label style="display:block;margin:4px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Display name</label>
+<input id=pfName class=pfin type=text autocomplete=off spellcheck=false placeholder="e.g. Ray York" maxlength=40 value="">
+<label style="display:block;margin:10px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">YouTube</label>
+<input id=pfYt class=pfin type=text autocomplete=off spellcheck=false placeholder="@handle or channel link" value="">
+<label style="display:block;margin:10px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">X (Twitter)</label>
+<input id=pfX class=pfin type=text autocomplete=off spellcheck=false placeholder="@handle" value="">
+<label style="display:block;margin:10px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Discord</label>
+<input id=pfDc class=pfin type=text autocomplete=off spellcheck=false placeholder="username or invite link" value="">
+<button class=btn id=pfSave type=button style="margin-top:14px">Save profile</button>
+<p class=hint id=pfMsg style="margin-top:8px"></p>
 </div>
 </section>
 <section class=section id=sec-rent>
@@ -568,7 +584,7 @@ var ss=(d.headers&&d.height)?('Block '+Number(d.height).toLocaleString()+' of '+
 g('syncsub').textContent=ss+' — mining starts automatically when sync completes.';}}
 t('job',d.jobHeight==null?'—':d.jobHeight);
 ta('.j-miners',d.miners);ta('.j-best',fd(d.bestDiff));t('blocks',d.blocks);t('fee',d.feePct+'%');
-var bs='no shares yet';if(d.bestDiff>0&&d.difficulty>0){var bp=d.bestDiff/d.difficulty*100;bs=(bp<0.01?bp.toFixed(4):bp.toFixed(2))+'% of a block'}t('bestsub',bs);
+var pct='';if(d.bestDiff>0&&d.difficulty>0){var bp=d.bestDiff/d.difficulty*100;pct=' · '+(bp<0.01?bp.toFixed(4):bp.toFixed(2))+'% of a block'}var b24=(d.bestDiff24h>0?fd(d.bestDiff24h):'—');var bsub='24h best '+b24+pct;t('bestsub',bsub);t('bestsub2',bsub);
 ta('.j-poolhr',fh(d.poolHashrate));t('netdiff',fd(d.difficulty));t('nethr',fh(d.netHashrate));drawGraph(d.series);
 document.getElementById('hint').innerHTML='Point miners at <b>stratum+tcp://'+esc(location.hostname)+':'+d.stratumPort+'</b> — set the worker username to a BCH address to be paid there (minus the '+d.feePct+'% fee); anything else pays the node default address.';
 var pi=d.peers;
@@ -596,7 +612,7 @@ var br=document.getElementById('blkrows');
 if(m.blocks&&m.blocks.length){br.innerHTML=m.blocks.slice(0,12).map(function(b){
 return '<tr><td class=worker>'+b.height+'</td><td>'+esc(b.pool)+'</td><td>'+b.txs+'</td><td>'+Number(b.reward_bch).toFixed(3)+' BCH</td><td>'+age(b.time)+'</td></tr>'}).join('')}}
 var pd=(rs&&rs.ok&&rs.difficulty)||(m&&m.ok&&m.difficulty)||d.difficulty;if(pd&&!CDIRTY.diff)g('cDiff').value=Math.round(pd);if(pd)DIFF=Number(pd);if(!BCHUSD){var pu=(m&&m.ok&&m.bch_usd)||0;if(pu)BCHUSD=pu}calc();
-renderReport(d.reporting);
+renderReport(d.reporting);renderProfile(d.profile);
 LAST=d;renderRows()}
 function renderReport(rep){if(!rep)return;var ok=rep.on&&rep.lastStatus===200;var rs=g('repstat');
 if(rs){rs.textContent=ok?'LIVE':((rep.lastStatus&&rep.lastStatus!==200)?'RETRYING':'STARTING…');rs.className='pill '+(ok?'ok':'wait')}
@@ -604,9 +620,11 @@ var rm=g('repmsg');
 if(rm)rm.textContent=ok?'Reporting to the leaderboard — your miners show on www.hashmaximizer.com/leaderboard.':'Connecting to the leaderboard — your node registers itself automatically; your miners appear on www.hashmaximizer.com/leaderboard within a minute of mining.';
 var box=g('repsecretbox');if(box)box.style.display='none'}
 function setupReport(){var c=g('repcopy');if(c)c.addEventListener('click',function(){var i=g('repsecret');if(!i)return;try{i.select()}catch(e){}try{navigator.clipboard.writeText(i.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}c.textContent='Copied';setTimeout(function(){c.textContent='Copy'},1500)})}
+function renderProfile(p){if(!p)return;var map={pfName:p.display_name,pfYt:p.youtube,pfX:p.x,pfDc:p.discord};Object.keys(map).forEach(function(id){var e=g(id);if(e&&document.activeElement!==e&&!e.value&&map[id])e.value=map[id]})}
+function setupProfile(){var b=g('pfSave');if(!b)return;b.addEventListener('click',function(){b.disabled=true;b.textContent='Saving…';fetch('profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({display_name:(g('pfName')||{}).value||'',youtube:(g('pfYt')||{}).value||'',x:(g('pfX')||{}).value||'',discord:(g('pfDc')||{}).value||''})}).then(function(r){return r.json()}).then(function(res){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent=(res&&res.ok)?'Saved — your profile appears on the leaderboard within a minute.':'Could not save.';setTimeout(function(){if(m)m.textContent=''},4000)}).catch(function(){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent='Could not save.'})})}
 var LAST=null,SKEY=null,SDIR=-1;
 function hv(s,k){var h=s.hashrate||{};return k==='h5'?(h['5m']||0):k==='h10'?(h['10m']||0):k==='h1h'?(h['1h']||0):(h['24h']||0)}
-function sval(s,k){if(k==='label')return String(s.label||s.addr||'').toLowerCase();if(k==='addr')return String(s.addr||'').toLowerCase();if(k==='accepted')return s.accepted||0;if(k==='rejected')return s.rejected||0;if(k==='bestDiff')return s.bestDiff||0;return hv(s,k)}
+function sval(s,k){if(k==='label')return String(s.label||s.addr||'').toLowerCase();if(k==='addr')return String(s.addr||'').toLowerCase();if(k==='accepted')return s.accepted||0;if(k==='rejected')return s.rejected||0;if(k==='bestDiff24h')return s.bestDiff24h||0;if(k==='bestDiff')return s.bestDiff||0;return hv(s,k)}
 function sortW(w){if(!SKEY)return w.sort(function(x,y){return (Number(y.online)-Number(x.online))||(hv(y,'h5')-hv(x,'h5'))});
 return w.sort(function(x,y){var a=sval(x,SKEY),b=sval(y,SKEY);if(typeof a==='string')return (a<b?-1:a>b?1:0)*SDIR;return (a-b)*SDIR})}
 function renderRows(){if(!LAST)return;var rows=document.getElementById('rows');var w=(LAST.workers||[]).slice();
@@ -616,13 +634,13 @@ rows.innerHTML=w.map(function(s){var h=s.hashrate||{};
 return '<tr class="'+(s.online?'on':'off')+'"><td class=worker><span class="dot '+(s.online?'live':'dead')+'"></span>'+esc(s.label||sa(s.addr))+'</td>'
 +'<td class=addr title="'+esc(s.addr)+'">'+esc(sa(s.addr))+(s.fallback?' <span class=tag>default</span>':'')+'</td>'
 +'<td>'+fh(h['5m'])+'</td><td>'+fh(h['10m'])+'</td><td>'+fh(h['1h'])+'</td><td>'+fh(h['24h'])+'</td>'
-+'<td>'+s.accepted+'</td><td>'+s.rejected+'</td><td>'+fd(s.bestDiff)+'</td></tr>'}).join('')}
++'<td>'+s.accepted+'</td><td>'+s.rejected+'</td><td>'+fd(s.bestDiff24h||0)+'</td><td>'+fd(s.bestDiff)+'</td></tr>'}).join('')}
 function setupSort(){var ths=document.querySelectorAll('th[data-sort]');for(var i=0;i<ths.length;i++){(function(th){var k=th.getAttribute('data-sort');var isStr=(k==='label'||k==='addr');
 th.addEventListener('click',function(){if(SKEY===k)SDIR=-SDIR;else{SKEY=k;SDIR=isStr?1:-1}
 for(var j=0;j<ths.length;j++){ths[j].classList.remove('sorted');var a=ths[j].querySelector('.ar');if(a)a.remove()}
 th.classList.add('sorted');var sp=document.createElement('span');sp.className='ar';sp.textContent=SDIR<0?'▼':'▲';th.appendChild(sp);renderRows()})})(ths[i])}}
 function tick(){fetch('stats.json',{cache:'no-store'}).then(function(r){return r.json()}).then(render).catch(function(){})}
-setupSort();setupCalc();setupNav();setupMrr();setupAlert();setupReport();setupHover();applyEmailParams();tick();setInterval(tick,3000)})();
+setupSort();setupCalc();setupNav();setupMrr();setupAlert();setupReport();setupProfile();setupHover();applyEmailParams();tick();setInterval(tick,3000)})();
 </script></body></html>`
 
 async function main() {
@@ -709,6 +727,18 @@ async function main() {
       console.log(`generated report secret at ${secretFile}`)
     } catch (e) { reportSecret = undefined; console.log('could not generate report secret:', (e as Error).message) }
   }
+
+  // Creator profile (handles) shown on the public leaderboard — set from the dashboard, persisted
+  // on the state volume, and sent up with each report so the gamified board can show who you are.
+  const profileFile = `${stateDir}/profile.json`
+  type Profile = { display_name?: string; youtube?: string; x?: string; discord?: string }
+  let profile: Profile = {}
+  try { profile = (JSON.parse(fs.readFileSync(profileFile, 'utf8')) as Profile) || {} } catch {}
+  const saveProfile = (p: Profile) => {
+    const clean = (v: unknown, m = 80) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, m)
+    profile = { display_name: clean(p.display_name, 40), youtube: clean(p.youtube), x: clean(p.x), discord: clean(p.discord, 60) }
+    try { fs.mkdirSync(stateDir, { recursive: true }); fs.writeFileSync(profileFile, JSON.stringify(profile)) } catch {}
+  }
   const instanceId = env('HM_INSTANCE_ID', 'hashmax-solo-1')!
   // Reporting status, surfaced in /stats.json so the leaderboard link can be set up and diagnosed
   // from the dashboard: whether reporting is on, where the secret came from, the secret itself (to
@@ -757,7 +787,7 @@ async function main() {
         }))
         const r = await fetch(reportUrl, {
           method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
-          body: JSON.stringify({ instance_id: instanceId, blocks_found: server.blocksFound, country: homeCc, workers }),
+          body: JSON.stringify({ instance_id: instanceId, blocks_found: server.blocksFound, country: homeCc, workers, profile }),
           signal: AbortSignal.timeout(8000),
         })
         reportStatus.lastStatus = r.status; reportStatus.lastAt = Date.now(); reportStatus.workers = workers.length; delete reportStatus.lastError
@@ -886,6 +916,7 @@ async function main() {
         series: server.hashrateSeries(1800, 48),       // 24h at 30-min resolution
         miners: server.minerCount,
         bestDiff: server.bestDifficulty,
+        bestDiff24h: server.bestDifficulty24h,
         blocks: server.blocksFound,
         feePct: feeBps / 100,
         stratumPort,
@@ -895,6 +926,7 @@ async function main() {
         peers: peerInfo,
         chainBlocks,
         reporting: reportStatus,
+        profile,
       }
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(data))
@@ -945,6 +977,11 @@ async function main() {
         const rentals = list.map(normRental).filter(Boolean)
         return jres(200, { rentals })
       } catch (e) { return jres(200, { rentals: [], error: (e as Error).message }) }
+    }
+    if (path.endsWith('/profile') && req.method === 'POST') {
+      const body = await readBody(req)
+      saveProfile({ display_name: body.display_name, youtube: body.youtube, x: body.x, discord: body.discord })
+      return jres(200, { ok: true, profile })
     }
     if (path.endsWith('/mrr/worker') && req.method === 'POST') {
       const c = loadCreds(); if (!c) return jres(400, { error: 'not connected' })

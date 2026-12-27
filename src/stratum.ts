@@ -83,6 +83,7 @@ export interface StratumOpts {
 export interface MinerStat {
   worker: string; label: string; addr: string; fallback: boolean; online: boolean
   accepted: number; rejected: number; bestDiff: number
+  bestDiff24h: number                // best share diff seen in the last 24h (0 if none)
   agent: string                      // stratum user-agent from mining.subscribe (miner-type tag)
   hashrate: Record<string, number>  // keyed by WINDOWS[].key
 }
@@ -93,8 +94,9 @@ interface WorkerAgg {
   live: number                       // number of live authorized connections
   accepted: number; rejected: number; bestDiff: number
   agent: string                      // last-seen stratum user-agent (mining.subscribe param 0)
-  firstShareAt: number; lastShareAt: number
+  firstShareAt: number; lastShareAt: number; lastSeenAt: number
   buckets: Map<number, number>       // minute index → summed credited difficulty
+  bestBuckets: Map<number, number>   // minute index → max achieved share diff (for 24h best)
 }
 
 const hex4 = (n: number) => Buffer.from([(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]).toString('hex')
@@ -139,6 +141,12 @@ export class StratumServer {
   get minerCount(): number { return [...this.conns].filter(c => c.authorized).length }
   get currentHeight(): number | null { return this.o.jm.current?.height ?? null }
   get bestDifficulty(): number { return this.bestDiff }
+  get bestDifficulty24h(): number {
+    const nowMin = Math.floor(Date.now() / BUCKET_MS)
+    let best = 0
+    for (const a of this.workers.values()) for (const [k, v] of a.bestBuckets) if (k >= nowMin - 1440 && v > best) best = v
+    return best
+  }
 
   async start(): Promise<void> {
     await new Promise<void>(r => this.server.listen(this.o.port, this.o.host ?? '0.0.0.0', () => r()))
@@ -211,7 +219,7 @@ export class StratumServer {
   private agg(c: Conn): WorkerAgg {
     let a = this.workers.get(c.worker)
     if (!a) {
-      a = { worker: c.worker, label: c.label, addr: c.payoutAddr, fallback: c.fallback, live: 0, accepted: 0, rejected: 0, bestDiff: 0, agent: '', firstShareAt: 0, lastShareAt: 0, buckets: new Map() }
+      a = { worker: c.worker, label: c.label, addr: c.payoutAddr, fallback: c.fallback, live: 0, accepted: 0, rejected: 0, bestDiff: 0, agent: '', firstShareAt: 0, lastShareAt: 0, lastSeenAt: 0, buckets: new Map(), bestBuckets: new Map() }
       this.workers.set(c.worker, a)
     }
     a.label = c.label; a.addr = c.payoutAddr; a.fallback = c.fallback
@@ -349,7 +357,7 @@ export class StratumServer {
       const isAddr = /^(bitcoincash:)?[qp][a-z0-9]{30,}$/i.test(worker) || /^[0-9a-f]{64}$/i.test(worker)
       const label = dot >= 0 ? worker.slice(dot + 1) : (isAddr ? '' : worker)
       const fallback = dot >= 0 ? false : !isAddr
-      a = { worker, label, addr: data.addr ?? '', fallback, live: 0, accepted: 0, rejected: 0, bestDiff: 0, firstShareAt: 0, lastShareAt: 0, buckets: new Map() }
+      a = { worker, label, addr: data.addr ?? '', fallback, live: 0, accepted: 0, rejected: 0, bestDiff: 0, agent: '', firstShareAt: 0, lastShareAt: 0, lastSeenAt: 0, buckets: new Map(), bestBuckets: new Map() }
       this.workers.set(worker, a)
     }
     if (data.bestDiff && data.bestDiff > a.bestDiff) a.bestDiff = data.bestDiff
@@ -357,16 +365,21 @@ export class StratumServer {
     if (data.rejected && data.rejected > a.rejected) a.rejected = data.rejected
     if (data.addr && !a.addr) a.addr = data.addr
     if (data.bestDiff && data.bestDiff > this.bestDiff) this.bestDiff = data.bestDiff
+    a.lastSeenAt = Date.now()   // seeded now → visible for 5h, then drops unless it reconnects live
   }
 
   minerStats(): MinerStat[] {
     const now = Date.now()
+    const nowMin = Math.floor(now / BUCKET_MS)
     const out: MinerStat[] = []
     for (const a of this.workers.values()) {
-      if (a.live === 0 && a.lastShareAt && now - a.lastShareAt > 18000_000) continue // keep offline workers visible for 5h, then drop
+      const lastSeen = a.lastSeenAt || a.lastShareAt
+      if (a.live === 0 && lastSeen && now - lastSeen > 18000_000) continue // offline/stale 5h → drop (seeded workers included)
       const hashrate: Record<string, number> = {}
       for (const w of WINDOWS) hashrate[w.key] = this.hashrateOver(a, w.sec)
-      out.push({ worker: a.worker, label: a.label, addr: a.addr, fallback: a.fallback, online: a.live > 0, accepted: a.accepted, rejected: a.rejected, bestDiff: a.bestDiff, agent: a.agent || '', hashrate })
+      let best24 = 0
+      for (const [k, v] of a.bestBuckets) if (k >= nowMin - 1440 && v > best24) best24 = v
+      out.push({ worker: a.worker, label: a.label, addr: a.addr, fallback: a.fallback, online: a.live > 0, accepted: a.accepted, rejected: a.rejected, bestDiff: a.bestDiff, bestDiff24h: best24, agent: a.agent || '', hashrate })
     }
     return out.sort((x, y) => (Number(y.online) - Number(x.online)) || (y.hashrate['5m'] - x.hashrate['5m']))
   }
@@ -449,6 +462,7 @@ export class StratumServer {
           const now = Date.now()
           if (!a.firstShareAt) a.firstShareAt = now
           a.lastShareAt = now
+          a.lastSeenAt = now
           // Credit this share's PROVEN work, capped by the advertised diff: min(c.diff,
           // achieved). A rig honoring set_difficulty always proves ≥ c.diff, so it credits
           // exactly c.diff — the textbook Σ diff · 2³² / T estimate. A rig ignoring it gets
@@ -458,6 +472,8 @@ export class StratumServer {
           const minute = Math.floor(now / BUCKET_MS)
           a.buckets.set(minute, (a.buckets.get(minute) ?? 0) + credit)
           for (const k of a.buckets.keys()) if (k < minute - KEEP_MIN) a.buckets.delete(k)
+          a.bestBuckets.set(minute, Math.max(a.bestBuckets.get(minute) ?? 0, achieved))
+          for (const k of a.bestBuckets.keys()) if (k < minute - KEEP_MIN) a.bestBuckets.delete(k)
           this.onShare(c, achieved)
           this.retarget(c)
         } else a.rejected++
