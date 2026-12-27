@@ -95,6 +95,10 @@ body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;m
 .wait{color:var(--warn);border-color:var(--warn)}
 h2{color:var(--ph2);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin:0 0 8px;opacity:.85}
 .tbl{width:100%;overflow-x:auto}
+.colbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.colchip{font:inherit;font-size:11px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--dim);cursor:pointer;transition:all .12s}
+.colchip:hover{color:var(--txt);border-color:rgba(53,255,176,.45)}
+.colchip.off{opacity:.5;text-decoration:line-through}
 table{width:100%;border-collapse:collapse;font-size:13px;min-width:660px}
 th{text-align:right;color:var(--dim);font-weight:500;letter-spacing:.05em;padding:8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase}
 th:first-child,th:nth-child(2){text-align:left}
@@ -214,6 +218,7 @@ tr.off{opacity:.45}
 <div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub2>&mdash;</div></div>
 </div>
 <div class=panel style="padding:6px 16px 14px">
+<div id=colbar class=colbar></div>
 <div class=tbl><table><thead><tr><th data-sort=label>Worker</th><th data-sort=addr>Address</th><th data-sort=h5>5m</th><th data-sort=h10>10m</th><th data-sort=h1h>1h</th><th data-sort=h24>24h</th><th data-sort=accepted>Acc</th><th data-sort=rejected>Rej</th><th data-sort=bestDiff24h>Best 24h</th><th data-sort=bestDiff>Best ATH</th></tr></thead>
 <tbody id=rows><tr><td class=empty colspan=10>scanning for miners&hellip;</td></tr></tbody></table></div>
 </div>
@@ -627,20 +632,24 @@ function hv(s,k){var h=s.hashrate||{};return k==='h5'?(h['5m']||0):k==='h10'?(h[
 function sval(s,k){if(k==='label')return String(s.label||s.addr||'').toLowerCase();if(k==='addr')return String(s.addr||'').toLowerCase();if(k==='accepted')return s.accepted||0;if(k==='rejected')return s.rejected||0;if(k==='bestDiff24h')return s.bestDiff24h||0;if(k==='bestDiff')return s.bestDiff||0;return hv(s,k)}
 function sortW(w){if(!SKEY)return w.sort(function(x,y){return (Number(y.online)-Number(x.online))||(hv(y,'h5')-hv(x,'h5'))});
 return w.sort(function(x,y){var a=sval(x,SKEY),b=sval(y,SKEY);if(typeof a==='string')return (a<b?-1:a>b?1:0)*SDIR;return (a-b)*SDIR})}
+var HIDDENCOLS=[];try{HIDDENCOLS=JSON.parse(localStorage.getItem('hmcols')||'[]')}catch(e){}
+var COLDEFS=[{k:'h5',n:'5m'},{k:'h10',n:'10m'},{k:'h1h',n:'1h'},{k:'h24',n:'24h'},{k:'accepted',n:'Acc'},{k:'rejected',n:'Rej'},{k:'bestDiff24h',n:'Best 24h'},{k:'bestDiff',n:'Best ATH'}];
+function applyCols(){for(var i=0;i<COLDEFS.length;i++){var k=COLDEFS[i].k;var off=HIDDENCOLS.indexOf(k)>=0;var els=document.querySelectorAll('th[data-sort="'+k+'"],td[data-c="'+k+'"]');for(var j=0;j<els.length;j++)els[j].style.display=off?'none':''}}
+function buildColbar(){var b=g('colbar');if(!b)return;b.innerHTML='';for(var i=0;i<COLDEFS.length;i++){(function(c){var btn=document.createElement('button');btn.type='button';btn.className='colchip'+(HIDDENCOLS.indexOf(c.k)>=0?' off':'');btn.textContent=c.n;btn.addEventListener('click',function(){var ix=HIDDENCOLS.indexOf(c.k);if(ix>=0)HIDDENCOLS.splice(ix,1);else HIDDENCOLS.push(c.k);try{localStorage.setItem('hmcols',JSON.stringify(HIDDENCOLS))}catch(e){}btn.className='colchip'+(HIDDENCOLS.indexOf(c.k)>=0?' off':'');applyCols()});b.appendChild(btn)})(COLDEFS[i])}}
 function renderRows(){if(!LAST)return;var rows=document.getElementById('rows');var w=(LAST.workers||[]).slice();
 if(!w.length){rows.innerHTML='<tr><td class=empty colspan=9>scanning for miners…</td></tr>';return}
 sortW(w);
 rows.innerHTML=w.map(function(s){var h=s.hashrate||{};
 return '<tr class="'+(s.online?'on':'off')+'"><td class=worker><span class="dot '+(s.online?'live':'dead')+'"></span>'+esc(s.label||sa(s.addr))+'</td>'
 +'<td class=addr title="'+esc(s.addr)+'">'+esc(sa(s.addr))+(s.fallback?' <span class=tag>default</span>':'')+'</td>'
-+'<td>'+fh(h['5m'])+'</td><td>'+fh(h['10m'])+'</td><td>'+fh(h['1h'])+'</td><td>'+fh(h['24h'])+'</td>'
-+'<td>'+s.accepted+'</td><td>'+s.rejected+'</td><td>'+fd(s.bestDiff24h||0)+'</td><td>'+fd(s.bestDiff)+'</td></tr>'}).join('')}
++'<td data-c=h5>'+fh(h['5m'])+'</td><td data-c=h10>'+fh(h['10m'])+'</td><td data-c=h1h>'+fh(h['1h'])+'</td><td data-c=h24>'+fh(h['24h'])+'</td>'
++'<td data-c=accepted>'+s.accepted+'</td><td data-c=rejected>'+s.rejected+'</td><td data-c=bestDiff24h>'+fd(s.bestDiff24h||0)+'</td><td data-c=bestDiff>'+fd(s.bestDiff)+'</td></tr>'}).join('');applyCols()}
 function setupSort(){var ths=document.querySelectorAll('th[data-sort]');for(var i=0;i<ths.length;i++){(function(th){var k=th.getAttribute('data-sort');var isStr=(k==='label'||k==='addr');
 th.addEventListener('click',function(){if(SKEY===k)SDIR=-SDIR;else{SKEY=k;SDIR=isStr?1:-1}
 for(var j=0;j<ths.length;j++){ths[j].classList.remove('sorted');var a=ths[j].querySelector('.ar');if(a)a.remove()}
 th.classList.add('sorted');var sp=document.createElement('span');sp.className='ar';sp.textContent=SDIR<0?'▼':'▲';th.appendChild(sp);renderRows()})})(ths[i])}}
 function tick(){fetch('stats.json',{cache:'no-store'}).then(function(r){return r.json()}).then(render).catch(function(){})}
-setupSort();setupCalc();setupNav();setupMrr();setupAlert();setupReport();setupProfile();setupHover();applyEmailParams();tick();setInterval(tick,3000)})();
+setupSort();buildColbar();setupCalc();setupNav();setupMrr();setupAlert();setupReport();setupProfile();setupHover();applyEmailParams();tick();setInterval(tick,3000)})();
 </script></body></html>`
 
 async function main() {
