@@ -187,7 +187,7 @@ tr.off{opacity:.45}
 <section class="section on" id=sec-overview>
 <div class=secttitle>Overview</div>
 <div class=stats2>
-<div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate &middot; 10m</div></div>
+<div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate &middot; 10m</div><div class=tilesub id=oddssub>&mdash;</div></div>
 <div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub>&mdash;</div></div>
 </div>
 <div id=syncwrap class=syncwrap style="display:none">
@@ -216,7 +216,7 @@ tr.off{opacity:.45}
 <div class=secttitle>Miners</div>
 <div class=stats3>
 <div class=tile><div class=big><span class=j-miners>&mdash;</span></div><div class=biglbl>Miners online</div></div>
-<div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate</div></div>
+<div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate</div><div class=tilesub id=oddssub2>&mdash;</div></div>
 <div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub2>&mdash;</div></div>
 </div>
 <div class=panel style="padding:6px 16px 14px">
@@ -599,7 +599,7 @@ g('syncsub').textContent=ss+' — mining starts automatically when sync complete
 t('job',d.jobHeight==null?'—':d.jobHeight);
 ta('.j-miners',d.miners);ta('.j-best',fd(d.bestDiff));t('blocks',d.blocks);t('fee',d.feePct+'%');
 var pct='';if(d.bestDiff>0&&d.difficulty>0){var bp=d.bestDiff/d.difficulty*100;pct=' · '+(bp<0.01?bp.toFixed(4):bp.toFixed(2))+'% of a block'}var b24=(d.bestDiff24h>0?fd(d.bestDiff24h):'—');var bsub='24h best '+b24+pct;t('bestsub',bsub);t('bestsub2',bsub);
-ta('.j-poolhr',fh(d.poolHashrate));t('netdiff',fd(d.difficulty));t('nethr',fh(d.netHashrate));drawGraph(d.series);
+ta('.j-poolhr',fh(d.poolHashrate));var _eta=(d.difficulty>0&&d.poolHashrate>0)?d.difficulty*4294967296/d.poolHashrate:0;var _ed=_eta/86400;var _etxt=_ed<1?(_eta/3600).toFixed(1)+' hours':_ed<730?(_ed<10?_ed.toFixed(1):Math.round(_ed).toString())+' days':(_ed/365).toFixed(1)+' years';var _osub=_eta>0?'≈ 1 block every '+_etxt+' at this rate':'—';t('oddssub',_osub);t('oddssub2',_osub);t('netdiff',fd(d.difficulty));t('nethr',fh(d.netHashrate));drawGraph(d.series);
 document.getElementById('hint').innerHTML='Point miners at <b>stratum+tcp://'+esc(location.hostname)+':'+d.stratumPort+'</b> — set the worker username to a BCH address to be paid there (minus the '+d.feePct+'% fee); anything else pays the node default address.';
 var pi=d.peers;
 if(pi&&pi.ok){t('peern',pi.total);t('peerio',pi.outbound+' / '+pi.inbound);t('peerver',pi.subversion?esc(String(pi.subversion).split('/').join('')):'—');t('peerloc',pi.located+' of '+pi.total+' mapped');
