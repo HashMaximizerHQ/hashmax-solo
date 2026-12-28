@@ -3,7 +3,7 @@ id: hashmax-solo
 category: Bitcoin
 name: HashMax Solo
 icon: https://cdn.jsdelivr.net/gh/HashMaximizerHQ/hashmax-solo@main/hashmax-solo/icon.svg
-version: "0.3.0"
+version: "0.4.0"
 tagline: Sovereign solo Bitcoin Cash mining — bundled node, 0.5% fee, your coins
 description: >-
   HashMax Solo is a self-contained solo Bitcoin Cash mining endpoint. It ships its own
@@ -34,8 +34,9 @@ defaultPassword: ""
 submitter: Ray York
 submission: https://github.com/HashMaximizerHQ/hashmax-solo
 releaseNotes: >-
-  0.3.0 — Redesigned dashboard with a sidebar (Overview, Miners, Node, Rent to mine, Network),
-  Best Share Difficulty featured with how-close-to-a-block context, and a live rotating globe of
-  the node's peers with a block-chain timeline. New: one-click renting — connect your
-  MiningRigRentals account and rent hashrate pointed straight at this node (your API key stays on
-  your device). Updating keeps your synced node.
+  0.4.0 — Your node now joins the public leaderboard at hashmaximizer.com/leaderboard by default,
+  so your hashrate and best shares show up automatically. Prefer to stay anonymous? Flip the new
+  toggle in the Node tab — you are still counted in the live totals, just not listed by address.
+  Fixes: offline rigs now clear correctly after 5 hours instead of lingering, and the Miners table
+  fits your screen with no sideways scrolling (tap the column chips to show or hide fields).
+  Updating keeps your synced node and settings.
