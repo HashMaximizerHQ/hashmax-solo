@@ -99,7 +99,7 @@ h2{color:var(--ph2);font-size:12px;letter-spacing:.2em;text-transform:uppercase;
 .colchip{font:inherit;font-size:11px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--dim);cursor:pointer;transition:all .12s}
 .colchip:hover{color:var(--txt);border-color:rgba(53,255,176,.45)}
 .colchip.off{opacity:.5;text-decoration:line-through}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:660px}
+table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:right;color:var(--dim);font-weight:500;letter-spacing:.05em;padding:8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase}
 th:first-child,th:nth-child(2){text-align:left}
 th{cursor:pointer;user-select:none;transition:color .15s}th:hover{color:var(--ph2)}th.sorted{color:var(--ph)}th .ar{font-size:9px;margin-left:4px}
@@ -167,6 +167,8 @@ tr.off{opacity:.45}
 .clink.slow .cline{background:var(--warn)}.clink.slow .clbl{color:var(--warn)}
 .clink.vslow .cline{background:#ff6b6b}.clink.vslow .clbl{color:#ff6b6b}
 @media(max-width:760px){.app{flex-direction:column}.side{width:auto;height:auto;position:static;border-right:none;border-bottom:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px}.brand{margin:0 10px 0 0}.nav{flex-direction:row;flex-wrap:wrap}.navitem{padding:7px 11px}.sidefoot{margin:0 0 0 auto;padding:0}.main{padding:20px 16px 60px}.stats2,.stats3{grid-template-columns:1fr}}
+@media(max-width:620px){.tbl table{font-size:12px}.tbl td,.tbl th{padding:8px 5px}td.worker{max-width:128px;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:480px){.tbl th[data-sort=accepted],.tbl td[data-c=accepted]{display:none}}
 </style></head><body>
 <div class=app>
 <aside class=side>
@@ -179,7 +181,7 @@ tr.off{opacity:.45}
 <button class=navitem data-sec=rent>Rent to mine</button>
 <button class=navitem data-sec=network>Network</button>
 </nav>
-<div class=sidefoot><span id=status class="pill wait">booting</span></div>
+<div class=sidefoot><span id=status class="pill wait">booting</span><a href="https://www.hashmaximizer.com/signup" target=_blank rel=noopener style="display:block;margin-top:10px;font-size:11px;color:var(--ph);text-decoration:none;opacity:.85">Get the full dashboard &rarr;</a></div>
 </aside>
 <main class=main>
 <section class="section on" id=sec-overview>
@@ -219,7 +221,7 @@ tr.off{opacity:.45}
 </div>
 <div class=panel style="padding:6px 16px 14px">
 <div id=colbar class=colbar></div>
-<div class=tbl><table><thead><tr><th data-sort=label>Worker</th><th data-sort=addr>Address</th><th data-sort=h5>5m</th><th data-sort=h10>10m</th><th data-sort=h1h>1h</th><th data-sort=h24>24h</th><th data-sort=accepted>Acc</th><th data-sort=rejected>Rej</th><th data-sort=bestDiff24h>Best 24h</th><th data-sort=bestDiff>Best ATH</th></tr></thead>
+<div class=tbl><table><thead><tr><th data-sort=label>Worker</th><th data-sort=addr data-c=addr>Address</th><th data-sort=h5>5m</th><th data-sort=h10>10m</th><th data-sort=h1h>1h</th><th data-sort=h24>24h</th><th data-sort=accepted>Acc</th><th data-sort=rejected>Rej</th><th data-sort=bestDiff24h>Best 24h</th><th data-sort=bestDiff>Best ATH</th></tr></thead>
 <tbody id=rows><tr><td class=empty colspan=10>scanning for miners&hellip;</td></tr></tbody></table></div>
 </div>
 <p class=hint id=hint>&mdash;</p>
@@ -245,6 +247,8 @@ tr.off{opacity:.45}
 <div class=panel>
 <div class=row><span class=k>Status</span><span id=repstat class="pill wait">&mdash;</span></div>
 <p class=hint id=repmsg style="margin:4px 0 10px">&mdash;</p>
+<label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin-top:4px;font-size:13px;color:var(--txt)"><input type=checkbox id=shareChk style="accent-color:var(--ph);width:16px;height:16px;margin:0;flex:none"> Show this node on the public leaderboard at www.hashmaximizer.com/leaderboard</label>
+<p class=hint id=shareMsg style="margin:6px 0 0;font-size:11px">On by default. Turn off to stay anonymous &mdash; you&#8217;re still counted in the live totals, just not listed by address.</p>
 </div>
 <h2 style="margin-top:22px">Public profile</h2>
 <div class=panel>
@@ -259,6 +263,11 @@ tr.off{opacity:.45}
 <input id=pfDc class=pfin type=text autocomplete=off spellcheck=false placeholder="username or invite link" value="">
 <button class=btn id=pfSave type=button style="margin-top:14px">Save profile</button>
 <p class=hint id=pfMsg style="margin-top:8px"></p>
+</div>
+<div class=panel style="margin-top:22px;border-color:#2a3a2f;background:linear-gradient(180deg,rgba(53,255,176,.06),rgba(13,16,19,0))">
+<div style="font-weight:600;font-size:15px;margin-bottom:4px">Go beyond solo stats</div>
+<p class=hint style="margin:0 0 12px">A free HashMaximizer account turns this node into a full operation &mdash; pool payout tracking, profit &amp; loss, tax-ready reports, power cost and multi-rig monitoring across every pool, not just solo.</p>
+<a class=btn href="https://www.hashmaximizer.com/signup" target=_blank rel=noopener style="display:inline-block;text-decoration:none">Create your free account &rarr;</a>
 </div>
 </section>
 <section class=section id=sec-rent>
@@ -617,7 +626,7 @@ var br=document.getElementById('blkrows');
 if(m.blocks&&m.blocks.length){br.innerHTML=m.blocks.slice(0,12).map(function(b){
 return '<tr><td class=worker>'+b.height+'</td><td>'+esc(b.pool)+'</td><td>'+b.txs+'</td><td>'+Number(b.reward_bch).toFixed(3)+' BCH</td><td>'+age(b.time)+'</td></tr>'}).join('')}}
 var pd=(rs&&rs.ok&&rs.difficulty)||(m&&m.ok&&m.difficulty)||d.difficulty;if(pd&&!CDIRTY.diff)g('cDiff').value=Math.round(pd);if(pd)DIFF=Number(pd);if(!BCHUSD){var pu=(m&&m.ok&&m.bch_usd)||0;if(pu)BCHUSD=pu}calc();
-renderReport(d.reporting);renderProfile(d.profile);
+renderReport(d.reporting);renderProfile(d.profile);renderShare(d.share);
 LAST=d;renderRows()}
 function renderReport(rep){if(!rep)return;var ok=rep.on&&rep.lastStatus===200;var rs=g('repstat');
 if(rs){rs.textContent=ok?'LIVE':((rep.lastStatus&&rep.lastStatus!==200)?'RETRYING':'STARTING…');rs.className='pill '+(ok?'ok':'wait')}
@@ -627,13 +636,15 @@ var box=g('repsecretbox');if(box)box.style.display='none'}
 function setupReport(){var c=g('repcopy');if(c)c.addEventListener('click',function(){var i=g('repsecret');if(!i)return;try{i.select()}catch(e){}try{navigator.clipboard.writeText(i.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}c.textContent='Copied';setTimeout(function(){c.textContent='Copy'},1500)})}
 function renderProfile(p){if(!p)return;var map={pfName:p.display_name,pfYt:p.youtube,pfX:p.x,pfDc:p.discord};Object.keys(map).forEach(function(id){var e=g(id);if(e&&document.activeElement!==e&&!e.value&&map[id])e.value=map[id]})}
 function setupProfile(){var b=g('pfSave');if(!b)return;b.addEventListener('click',function(){b.disabled=true;b.textContent='Saving…';fetch('profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({display_name:(g('pfName')||{}).value||'',youtube:(g('pfYt')||{}).value||'',x:(g('pfX')||{}).value||'',discord:(g('pfDc')||{}).value||''})}).then(function(r){return r.json()}).then(function(res){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent=(res&&res.ok)?'Saved — your profile appears on the leaderboard within a minute.':'Could not save.';setTimeout(function(){if(m)m.textContent=''},4000)}).catch(function(){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent='Could not save.'})})}
+function renderShare(v){var c=g('shareChk');if(c&&document.activeElement!==c)c.checked=v!==false}
+function setupShare(){var c=g('shareChk');if(!c)return;c.addEventListener('change',function(){var on=c.checked,m=g('shareMsg');c.disabled=true;fetch('leaderboard',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({share:on})}).then(function(r){return r.json()}).then(function(){c.disabled=false;if(m)m.textContent=on?'Saved \u2014 your node appears on the leaderboard within a minute.':'Saved \u2014 your node is hidden from the public leaderboard.';setTimeout(function(){if(m)m.textContent='On by default. Turn off to stay anonymous \u2014 you\u2019re still counted in the live totals, just not listed by address.'},4000)}).catch(function(){c.disabled=false;c.checked=!on;if(m)m.textContent='Could not save.'})})}
 var LAST=null,SKEY=null,SDIR=-1;
 function hv(s,k){var h=s.hashrate||{};return k==='h5'?(h['5m']||0):k==='h10'?(h['10m']||0):k==='h1h'?(h['1h']||0):(h['24h']||0)}
 function sval(s,k){if(k==='label')return String(s.label||s.addr||'').toLowerCase();if(k==='addr')return String(s.addr||'').toLowerCase();if(k==='accepted')return s.accepted||0;if(k==='rejected')return s.rejected||0;if(k==='bestDiff24h')return s.bestDiff24h||0;if(k==='bestDiff')return s.bestDiff||0;return hv(s,k)}
 function sortW(w){if(!SKEY)return w.sort(function(x,y){return (Number(y.online)-Number(x.online))||(hv(y,'h5')-hv(x,'h5'))});
 return w.sort(function(x,y){var a=sval(x,SKEY),b=sval(y,SKEY);if(typeof a==='string')return (a<b?-1:a>b?1:0)*SDIR;return (a-b)*SDIR})}
-var HIDDENCOLS=[];try{HIDDENCOLS=JSON.parse(localStorage.getItem('hmcols')||'[]')}catch(e){}
-var COLDEFS=[{k:'h5',n:'5m'},{k:'h10',n:'10m'},{k:'h1h',n:'1h'},{k:'h24',n:'24h'},{k:'accepted',n:'Acc'},{k:'rejected',n:'Rej'},{k:'bestDiff24h',n:'Best 24h'},{k:'bestDiff',n:'Best ATH'}];
+var COLDEFAULT=['addr','h10','h1h','rejected','bestDiff24h'];var HIDDENCOLS=COLDEFAULT.slice();try{var _hc=localStorage.getItem('hmcols');if(_hc!==null)HIDDENCOLS=JSON.parse(_hc)}catch(e){}
+var COLDEFS=[{k:'addr',n:'Addr'},{k:'h5',n:'5m'},{k:'h10',n:'10m'},{k:'h1h',n:'1h'},{k:'h24',n:'24h'},{k:'accepted',n:'Acc'},{k:'rejected',n:'Rej'},{k:'bestDiff24h',n:'Best 24h'},{k:'bestDiff',n:'Best ATH'}];
 function applyCols(){for(var i=0;i<COLDEFS.length;i++){var k=COLDEFS[i].k;var off=HIDDENCOLS.indexOf(k)>=0;var els=document.querySelectorAll('th[data-sort="'+k+'"],td[data-c="'+k+'"]');for(var j=0;j<els.length;j++)els[j].style.display=off?'none':''}}
 function buildColbar(){var b=g('colbar');if(!b)return;b.innerHTML='';for(var i=0;i<COLDEFS.length;i++){(function(c){var btn=document.createElement('button');btn.type='button';btn.className='colchip'+(HIDDENCOLS.indexOf(c.k)>=0?' off':'');btn.textContent=c.n;btn.addEventListener('click',function(){var ix=HIDDENCOLS.indexOf(c.k);if(ix>=0)HIDDENCOLS.splice(ix,1);else HIDDENCOLS.push(c.k);try{localStorage.setItem('hmcols',JSON.stringify(HIDDENCOLS))}catch(e){}btn.className='colchip'+(HIDDENCOLS.indexOf(c.k)>=0?' off':'');applyCols()});b.appendChild(btn)})(COLDEFS[i])}}
 function renderRows(){if(!LAST)return;var rows=document.getElementById('rows');var w=(LAST.workers||[]).slice();
@@ -641,7 +652,7 @@ if(!w.length){rows.innerHTML='<tr><td class=empty colspan=9>scanning for miners�
 sortW(w);
 rows.innerHTML=w.map(function(s){var h=s.hashrate||{};
 return '<tr class="'+(s.online?'on':'off')+'"><td class=worker><span class="dot '+(s.online?'live':'dead')+'"></span>'+esc(s.label||sa(s.addr))+'</td>'
-+'<td class=addr title="'+esc(s.addr)+'">'+esc(sa(s.addr))+(s.fallback?' <span class=tag>default</span>':'')+'</td>'
++'<td class=addr data-c=addr title="'+esc(s.addr)+'">'+esc(sa(s.addr))+(s.fallback?' <span class=tag>default</span>':'')+'</td>'
 +'<td data-c=h5>'+fh(h['5m'])+'</td><td data-c=h10>'+fh(h['10m'])+'</td><td data-c=h1h>'+fh(h['1h'])+'</td><td data-c=h24>'+fh(h['24h'])+'</td>'
 +'<td data-c=accepted>'+s.accepted+'</td><td data-c=rejected>'+s.rejected+'</td><td data-c=bestDiff24h>'+fd(s.bestDiff24h||0)+'</td><td data-c=bestDiff>'+fd(s.bestDiff)+'</td></tr>'}).join('');applyCols()}
 function setupSort(){var ths=document.querySelectorAll('th[data-sort]');for(var i=0;i<ths.length;i++){(function(th){var k=th.getAttribute('data-sort');var isStr=(k==='label'||k==='addr');
@@ -649,7 +660,7 @@ th.addEventListener('click',function(){if(SKEY===k)SDIR=-SDIR;else{SKEY=k;SDIR=i
 for(var j=0;j<ths.length;j++){ths[j].classList.remove('sorted');var a=ths[j].querySelector('.ar');if(a)a.remove()}
 th.classList.add('sorted');var sp=document.createElement('span');sp.className='ar';sp.textContent=SDIR<0?'▼':'▲';th.appendChild(sp);renderRows()})})(ths[i])}}
 function tick(){fetch('stats.json',{cache:'no-store'}).then(function(r){return r.json()}).then(render).catch(function(){})}
-setupSort();buildColbar();setupCalc();setupNav();setupMrr();setupAlert();setupReport();setupProfile();setupHover();applyEmailParams();tick();setInterval(tick,3000)})();
+setupSort();buildColbar();setupCalc();setupNav();setupMrr();setupAlert();setupReport();setupProfile();setupShare();setupHover();applyEmailParams();tick();setInterval(tick,3000)})();
 </script></body></html>`
 
 async function main() {
@@ -748,6 +759,14 @@ async function main() {
     profile = { display_name: clean(p.display_name, 40), youtube: clean(p.youtube), x: clean(p.x), discord: clean(p.discord, 60) }
     try { fs.mkdirSync(stateDir, { recursive: true }); fs.writeFileSync(profileFile, JSON.stringify(profile)) } catch {}
   }
+  // Leaderboard sharing — DEFAULT ON (opt-in by default). A saved dashboard choice always wins;
+  // otherwise HM_LEADERBOARD=off flips the default for a fresh install.
+  const shareFile = `${stateDir}/leaderboard.json`
+  const envShareOff = /^(off|false|0|no)$/i.test(env('HM_LEADERBOARD', '') || '')
+  let share: boolean
+  try { share = (JSON.parse(fs.readFileSync(shareFile, 'utf8')) as { share?: boolean }).share !== false }
+  catch { share = !envShareOff }
+  const saveShare = (v: boolean) => { share = !!v; try { fs.mkdirSync(stateDir, { recursive: true }); fs.writeFileSync(shareFile, JSON.stringify({ share })) } catch {} }
   const instanceId = env('HM_INSTANCE_ID', 'hashmax-solo-1')!
   // Reporting status, surfaced in /stats.json so the leaderboard link can be set up and diagnosed
   // from the dashboard: whether reporting is on, where the secret came from, the secret itself (to
@@ -796,7 +815,7 @@ async function main() {
         }))
         const r = await fetch(reportUrl, {
           method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
-          body: JSON.stringify({ instance_id: instanceId, blocks_found: server.blocksFound, country: homeCc, workers, profile }),
+          body: JSON.stringify({ instance_id: instanceId, public: share, blocks_found: server.blocksFound, country: homeCc, workers, profile }),
           signal: AbortSignal.timeout(8000),
         })
         reportStatus.lastStatus = r.status; reportStatus.lastAt = Date.now(); reportStatus.workers = workers.length; delete reportStatus.lastError
@@ -936,6 +955,7 @@ async function main() {
         chainBlocks,
         reporting: reportStatus,
         profile,
+        share,
       }
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(data))
@@ -991,6 +1011,11 @@ async function main() {
       const body = await readBody(req)
       saveProfile({ display_name: body.display_name, youtube: body.youtube, x: body.x, discord: body.discord })
       return jres(200, { ok: true, profile })
+    }
+    if (path.endsWith('/leaderboard') && req.method === 'POST') {
+      const body = await readBody(req)
+      saveShare(body.share !== false)
+      return jres(200, { ok: true, share })
     }
     if (path.endsWith('/mrr/worker') && req.method === 'POST') {
       const c = loadCreds(); if (!c) return jres(400, { error: 'not connected' })

@@ -365,7 +365,8 @@ export class StratumServer {
     if (data.rejected && data.rejected > a.rejected) a.rejected = data.rejected
     if (data.addr && !a.addr) a.addr = data.addr
     if (data.bestDiff && data.bestDiff > this.bestDiff) this.bestDiff = data.bestDiff
-    a.lastSeenAt = Date.now()   // seeded now → visible for 5h, then drops unless it reconnects live
+    // Seeding restores stats only; it deliberately does NOT touch lastShareAt, so a seeded worker
+    // stays hidden until it actually reconnects and submits a share (no lingering across redeploys).
   }
 
   minerStats(): MinerStat[] {
@@ -373,8 +374,10 @@ export class StratumServer {
     const nowMin = Math.floor(now / BUCKET_MS)
     const out: MinerStat[] = []
     for (const a of this.workers.values()) {
-      const lastSeen = a.lastSeenAt || a.lastShareAt
-      if (a.live === 0 && lastSeen && now - lastSeen > 18000_000) continue // offline/stale 5h → drop (seeded workers included)
+      // Show a worker only while connected, or if it actually submitted a share within the last 5h.
+      // Keyed on lastShareAt (real mining), never on seed time, so idle/offline rigs fall off after
+      // 5h of true silence instead of being kept alive by boot-seeding on every redeploy.
+      if (a.live === 0 && !(a.lastShareAt && now - a.lastShareAt <= 18000_000)) continue
       const hashrate: Record<string, number> = {}
       for (const w of WINDOWS) hashrate[w.key] = this.hashrateOver(a, w.sec)
       let best24 = 0
