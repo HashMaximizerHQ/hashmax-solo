@@ -134,12 +134,14 @@ export class StratumServer {
   private ticking = false
   bestDiff = 0
   blocksFound = 0
+  private shareLog: { t: number; diff: number; worker: string; block: boolean }[] = []  // live-shares feed
   constructor(private o: StratumOpts) {
     this.server = net.createServer(s => this.onConn(s))
   }
   private log(...a: unknown[]) { (this.o.log ?? console.log)(...a) }
   get minerCount(): number { return [...this.conns].filter(c => c.authorized).length }
   get currentHeight(): number | null { return this.o.jm.current?.height ?? null }
+  recentShares(n = 64): { t: number; diff: number; worker: string; block: boolean }[] { return this.shareLog.slice(-n) }
   get bestDifficulty(): number { return this.bestDiff }
   get bestDifficulty24h(): number {
     const nowMin = Math.floor(Date.now() / BUCKET_MS)
@@ -466,6 +468,8 @@ export class StratumServer {
           if (!a.firstShareAt) a.firstShareAt = now
           a.lastShareAt = now
           a.lastSeenAt = now
+          this.shareLog.push({ t: now, diff: achieved, worker: a.label || a.worker, block: res.isBlock })
+          if (this.shareLog.length > 120) this.shareLog.shift()
           // Credit this share's PROVEN work, capped by the advertised diff: min(c.diff,
           // achieved). A rig honoring set_difficulty always proves ≥ c.diff, so it credits
           // exactly c.diff — the textbook Σ diff · 2³² / T estimate. A rig ignoring it gets

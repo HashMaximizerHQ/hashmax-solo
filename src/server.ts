@@ -219,6 +219,15 @@ tr.off{opacity:.45}
 <div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate</div><div class=tilesub id=oddssub2>&mdash;</div></div>
 <div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub2>&mdash;</div></div>
 </div>
+<div class=panel style="padding:14px 16px 16px;margin-bottom:14px">
+<div class=herotop style="margin-bottom:10px"><div class=secttitle style="margin:0;font-size:14px">Live shares</div><div style="text-align:right"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ph);margin-right:5px"></span><span style="color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.1em">live</span></div></div>
+<div id=sharegraph style="position:relative;height:94px">
+<div style="position:absolute;top:0;left:0;right:0;border-top:1px dashed var(--ph2);opacity:.35"></div>
+<span style="position:absolute;top:1px;right:2px;font-size:9px;color:var(--ph2);opacity:.7">block</span>
+<div id=sharebars style="position:absolute;bottom:0;left:0;right:0;height:100%;display:flex;align-items:flex-end;gap:2px"></div>
+</div>
+<div id=sharefeed style="margin-top:12px;font-size:12px"></div>
+</div>
 <div class=panel style="padding:6px 16px 14px">
 <div id=colbar class=colbar></div>
 <div class=tbl><table><thead><tr><th data-sort=label>Worker</th><th data-sort=addr data-c=addr>Address</th><th data-sort=h5>5m</th><th data-sort=h10>10m</th><th data-sort=h1h>1h</th><th data-sort=h24>24h</th><th data-sort=accepted>Acc</th><th data-sort=rejected>Rej</th><th data-sort=bestDiff24h>Best 24h</th><th data-sort=bestDiff>Best ATH</th></tr></thead>
@@ -626,7 +635,7 @@ var br=document.getElementById('blkrows');
 if(m.blocks&&m.blocks.length){br.innerHTML=m.blocks.slice(0,12).map(function(b){
 return '<tr><td class=worker>'+b.height+'</td><td>'+esc(b.pool)+'</td><td>'+b.txs+'</td><td>'+Number(b.reward_bch).toFixed(3)+' BCH</td><td>'+age(b.time)+'</td></tr>'}).join('')}}
 var pd=(rs&&rs.ok&&rs.difficulty)||(m&&m.ok&&m.difficulty)||d.difficulty;if(pd&&!CDIRTY.diff)g('cDiff').value=Math.round(pd);if(pd)DIFF=Number(pd);if(!BCHUSD){var pu=(m&&m.ok&&m.bch_usd)||0;if(pu)BCHUSD=pu}calc();
-renderReport(d.reporting);renderProfile(d.profile);renderShare(d.share);
+renderReport(d.reporting);renderProfile(d.profile);renderShare(d.share);renderShareGraph(d.recentShares,d.difficulty);renderShareFeed(d.recentShares);
 LAST=d;renderRows()}
 function renderReport(rep){if(!rep)return;var ok=rep.on&&rep.lastStatus===200;var rs=g('repstat');
 if(rs){rs.textContent=ok?'LIVE':((rep.lastStatus&&rep.lastStatus!==200)?'RETRYING':'STARTING…');rs.className='pill '+(ok?'ok':'wait')}
@@ -638,6 +647,8 @@ function renderProfile(p){if(!p)return;var map={pfName:p.display_name,pfYt:p.you
 function setupProfile(){var b=g('pfSave');if(!b)return;b.addEventListener('click',function(){b.disabled=true;b.textContent='Saving…';fetch('profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({display_name:(g('pfName')||{}).value||'',youtube:(g('pfYt')||{}).value||'',x:(g('pfX')||{}).value||'',discord:(g('pfDc')||{}).value||''})}).then(function(r){return r.json()}).then(function(res){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent=(res&&res.ok)?'Saved — your profile appears on the leaderboard within a minute.':'Could not save.';setTimeout(function(){if(m)m.textContent=''},4000)}).catch(function(){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent='Could not save.'})})}
 function renderShare(v){var c=g('shareChk');if(c&&document.activeElement!==c)c.checked=v!==false}
 function setupShare(){var c=g('shareChk');if(!c)return;c.addEventListener('change',function(){var on=c.checked,m=g('shareMsg');c.disabled=true;fetch('leaderboard',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({share:on})}).then(function(r){return r.json()}).then(function(){c.disabled=false;if(m)m.textContent=on?'Saved \u2014 your node appears on the leaderboard within a minute.':'Saved \u2014 your node is hidden from the public leaderboard.';setTimeout(function(){if(m)m.textContent='On by default. Turn off to stay anonymous \u2014 you\u2019re still counted in the live totals, just not listed by address.'},4000)}).catch(function(){c.disabled=false;c.checked=!on;if(m)m.textContent='Could not save.'})})}
+function renderShareGraph(shares,netDiff){var b=g('sharebars');if(!b)return;var arr=(shares||[]).slice(-48);var md=Math.log10((netDiff||1)+1);if(!arr.length){b.innerHTML='<div style="color:var(--dim);font-size:11px;margin:auto">Waiting for shares\u2026</div>';return}b.innerHTML=arr.map(function(s){var frac=md>0?Math.max(0.05,Math.min(1,Math.log10((s.diff||1)+1)/md)):0.3;var h=Math.round(frac*90);var col=s.block?'#ffd24b':(frac>=0.85?'#E8951B':'#49617a');return '<div title="'+esc(fd(s.diff))+'" style="flex:1 1 0;min-width:2px;height:'+h+'px;background:'+col+';border-radius:2px 2px 0 0'+(s.block?';box-shadow:0 0 6px #ffd24b':'')+'"></div>'}).join('')}
+function renderShareFeed(shares){var f=g('sharefeed');if(!f)return;var arr=(shares||[]).slice(-6).reverse();f.innerHTML=arr.map(function(s){var t=new Date(s.t),p2=function(n){return('0'+n).slice(-2)},hh=p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds());return '<div style="display:flex;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><span style="color:var(--dim);font-variant-numeric:tabular-nums;width:64px">'+hh+'</span><span style="flex:1;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s.worker||'\u2014')+'</span><span style="color:var(--ph);font-variant-numeric:tabular-nums">'+fd(s.diff)+'</span><span style="width:70px;text-align:right;font-size:11px;color:'+(s.block?'#ffd24b':'var(--dim)')+'">'+(s.block?'BLOCK!':'accepted')+'</span></div>'}).join('')}
 var LAST=null,SKEY=null,SDIR=-1;
 function hv(s,k){var h=s.hashrate||{};return k==='h5'?(h['5m']||0):k==='h10'?(h['10m']||0):k==='h1h'?(h['1h']||0):(h['24h']||0)}
 function sval(s,k){if(k==='label')return String(s.label||s.addr||'').toLowerCase();if(k==='addr')return String(s.addr||'').toLowerCase();if(k==='accepted')return s.accepted||0;if(k==='rejected')return s.rejected||0;if(k==='bestDiff24h')return s.bestDiff24h||0;if(k==='bestDiff')return s.bestDiff||0;return hv(s,k)}
@@ -949,6 +960,7 @@ async function main() {
         feePct: feeBps / 100,
         stratumPort,
         workers: server.minerStats(),
+        recentShares: server.recentShares(),
         rentSignal,
         mining,
         peers: peerInfo,
