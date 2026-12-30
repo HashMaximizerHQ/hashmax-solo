@@ -187,7 +187,7 @@ tr.off{opacity:.45}
 <section class="section on" id=sec-overview>
 <div class=secttitle>Overview</div>
 <a href="https://www.hashmaximizer.com/leaderboard" target=_blank rel=noopener style="display:block;text-decoration:none;margin-bottom:12px;padding:14px 16px;border-radius:12px;border:1px solid rgba(232,149,27,.55);background:linear-gradient(90deg,rgba(232,149,27,.14),rgba(13,16,19,0));box-shadow:0 0 18px rgba(232,149,27,.08)">
-<div style="font-weight:700;font-size:15px;color:var(--txt)">\U0001f3c6 Live leaderboard &mdash; see where you rank</div>
+<div style="font-weight:700;font-size:15px;color:var(--txt)">&#127942; Live leaderboard &mdash; see where you rank</div>
 <div style="font-size:12px;color:var(--dim);margin-top:2px">Your rig vs. every HashMax Solo miner, and how close the network is to a block &rarr;</div>
 </a>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
