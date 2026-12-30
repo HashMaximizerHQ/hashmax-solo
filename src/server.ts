@@ -440,7 +440,7 @@ var home=pi.home,pts=[],arcs=[];
 (pi.peers||[]).forEach(function(p){
 if(p.lat==null||p.lon==null)return;
 pts.push({lat:p.lat,lon:p.lon,color:p.inbound?'#ffb43d':'#7dffc8',alt:.015,r:.42});
-if(home)arcs.push({startLat:home.lat,startLng:home.lon,endLat:p.lat,endLng:p.lon,color:[p.inbound?'rgba(255,180,61,.2)':'rgba(125,255,200,.2)',p.inbound?'rgba(255,180,61,.95)':'rgba(90,216,255,.98)']});
+if(home)arcs.push({startLat:home.lat,startLng:home.lon,endLat:p.lat,endLng:p.lon,color:[p.inbound?'rgba(255,180,61,.2)':'rgba(125,255,200,.2)',p.inbound?'rgba(255,180,61,.95)':'rgba(125,255,200,.98)']});
 });
 if(home)pts.push({lat:home.lat,lon:home.lon,color:'#5ad8ff',alt:.032,r:.82});
 GLOBE.pointsData(pts).arcsData(arcs);
