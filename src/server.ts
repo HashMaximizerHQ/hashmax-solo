@@ -186,6 +186,20 @@ tr.off{opacity:.45}
 <main class=main>
 <section class="section on" id=sec-overview>
 <div class=secttitle>Overview</div>
+<a href="https://www.hashmaximizer.com/leaderboard" target=_blank rel=noopener style="display:block;text-decoration:none;margin-bottom:12px;padding:14px 16px;border-radius:12px;border:1px solid rgba(232,149,27,.55);background:linear-gradient(90deg,rgba(232,149,27,.14),rgba(13,16,19,0));box-shadow:0 0 18px rgba(232,149,27,.08)">
+<div style="font-weight:700;font-size:15px;color:var(--txt)">\U0001f3c6 Live leaderboard &mdash; see where you rank</div>
+<div style="font-size:12px;color:var(--dim);margin-top:2px">Your rig vs. every HashMax Solo miner, and how close the network is to a block &rarr;</div>
+</a>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+<a href="https://www.hashmaximizer.com/signup" target=_blank rel=noopener style="display:block;text-decoration:none;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(53,255,176,.07),transparent)">
+<div style="font-weight:600;font-size:14px;color:var(--ph)">HashMaximizer &rarr;</div>
+<div style="font-size:11px;color:var(--dim);margin-top:3px;line-height:1.4">Payouts, profit &amp; loss, tax reports, found-block alerts &mdash; your whole operation in one dashboard.</div>
+</a>
+<a href="https://www.hashmaximizer.com/renttomine" target=_blank rel=noopener style="display:block;text-decoration:none;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(73,224,255,.07),transparent)">
+<div style="font-weight:600;font-size:14px;color:var(--ph2)">Rent to Mine &rarr;</div>
+<div style="font-size:11px;color:var(--dim);margin-top:3px;line-height:1.4">Rent a burst of hashrate at your node and hit a block faster &mdash; one click, your key stays yours.</div>
+</a>
+</div>
 <div class=stats2>
 <div class=tile><div class=big><span class=j-poolhr>&mdash;</span></div><div class=biglbl>Pool hashrate &middot; 10m</div><div class=tilesub id=oddssub>&mdash;</div></div>
 <div class="tile hot"><div class="big big2"><span class=j-best>&mdash;</span></div><div class=biglbl>Best share diff · all-time</div><div class=tilesub id=bestsub>&mdash;</div></div>

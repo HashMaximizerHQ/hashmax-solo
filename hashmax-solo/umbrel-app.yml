@@ -3,7 +3,7 @@ id: hashmax-solo
 category: Bitcoin
 name: HashMax Solo
 icon: https://cdn.jsdelivr.net/gh/HashMaximizerHQ/hashmax-solo@main/hashmax-solo/icon.svg
-version: "0.5.0"
+version: "0.5.1"
 tagline: Sovereign solo Bitcoin Cash mining — bundled node, 0.5% fee, your coins
 description: >-
   HashMax Solo is a self-contained solo Bitcoin Cash mining endpoint. It ships its own
@@ -34,7 +34,12 @@ defaultPassword: ""
 submitter: Ray York
 submission: https://github.com/HashMaximizerHQ/hashmax-solo
 releaseNotes: >-
-  0.5.0 — New: a live Shares graph on the Miners tab — watch your shares stream in in real time,
+  0.5.1 — A clearer link to the live public leaderboard right on your Overview, so you can see
+  where your rig ranks against every HashMax Solo miner at a glance. Updating keeps your synced
+  node and settings.
+
+
+    0.5.0 — New: a live Shares graph on the Miners tab — watch your shares stream in in real time,
   with big near-block shares highlighted and a dotted line marking a full block, plus a live feed
   of accepted shares. Updating keeps your synced node and settings.
 
