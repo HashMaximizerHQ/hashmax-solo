@@ -295,6 +295,10 @@ tr.off{opacity:.45}
 </section>
 <section class=section id=sec-rent>
 <div class=secttitle>Rent to mine</div>
+<a href="https://hashrate.powermining.io/?ref=ER1RNPJS" target=_blank rel="noopener sponsored" style="display:block;text-decoration:none;margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(232,149,27,.5);background:linear-gradient(90deg,rgba(232,149,27,.14),rgba(13,16,19,0))">
+<div style="font-weight:700;font-size:15px;color:var(--txt)">10% off your first PowerMining rental</div>
+<div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4">Another way to rent SHA-256 hashrate &mdash; 24-hour rentals across 5 coins. Come through here and your 10% first-order discount is automatic. <span style="color:var(--ph)">Claim 10% off &rarr;</span></div>
+</a>
 <div class=panel>
 <div class=row><span class=k>MiningRigRentals</span><span id=mrrstat class="pill wait">not connected</span></div>
 <div id=mrrconn>
