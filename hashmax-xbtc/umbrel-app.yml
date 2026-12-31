@@ -1,7 +1,8 @@
 manifestVersion: 1
 id: hashmax-xbtc
 category: Bitcoin
-name: XBTC Node
+name: HashMax Solo XBTC
+icon: https://cdn.jsdelivr.net/gh/HashMaximizerHQ/hashmax-solo@main/hashmax-xbtc/icon.svg
 version: "0.2.10"
 tagline: Bitcoin Knots Cash (XBTC) full node — BLAKE2b PoW, 21M supply
 description: >-

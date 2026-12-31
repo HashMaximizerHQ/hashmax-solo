@@ -14,6 +14,10 @@ const WALLET   = process.env.XBTC_WALLET || 'hashmax-payout'
 const GW_URL   = (process.env.XBTC_GATEWAY || 'http://hashmax-xbtc_gateway_1:7152').replace(/\/+$/, '')
 const PROXY_URL = (process.env.XBTC_PROXY || 'http://hashmax-xbtc_proxy_1:23342').replace(/\/+$/, '')
 const STRATUM_HINT = process.env.XBTC_STRATUM_HINT || '<your-umbrel-ip>:23337'
+// ── Public XBTC leaderboard reporting (mirrors HashMax Solo BCH) ──
+const REPORT_URL = (process.env.HM_REPORT_URL || 'https://www.hashmaximizer.com/api/xbtc/report').replace(/\/+$/, '')
+const LEADERBOARD_URL = process.env.HM_LEADERBOARD_URL || 'https://www.hashmaximizer.com/xbtc/leaderboard'
+const INSTANCE_ID = process.env.HM_INSTANCE_ID || 'hashmax-xbtc-1'
 const GEO_BASE = process.env.XBTC_GEO_BASE || 'http://ip-api.com'
 const AUTH = 'Basic ' + Buffer.from(RPC_USER + ':' + RPC_PASS).toString('base64')
 
@@ -76,6 +80,37 @@ function parseHashrate(s) {
 const EMPTY_SHARES = { miners: 0, poolHashrate: 0, bestDiff: 0, bestDiff24h: 0, accepted: 0, rejected: 0, workers: [], feed: [] }
 async function proxyShares() {
   try { const r = await fetch(PROXY_URL + '/shares.json', { signal: AbortSignal.timeout(5000) }); if (!r.ok) return EMPTY_SHARES; const d = await r.json(); return d && typeof d === 'object' ? d : EMPTY_SHARES } catch (e) { return EMPTY_SHARES }
+}
+
+// ── Leaderboard reporting (profile + per-instance secret + 60s heartbeat) ──
+let LAST_SNAP = null
+const PROFILE_FILE = path.join(STATE_DIR, 'profile.json')
+const SECRET_FILE = path.join(STATE_DIR, 'report-secret')
+function loadProfile() { try { return JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf8')) || {} } catch (e) { return {} } }
+function saveProfileObj(p) {
+  const clean = (v, m = 80) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, m)
+  const prof = { display_name: clean(p.display_name, 40), youtube: clean(p.youtube), x: clean(p.x), discord: clean(p.discord, 60) }
+  try { fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(PROFILE_FILE, JSON.stringify(prof)) } catch (e) {}
+  return prof
+}
+function initReportSecret() {
+  let s = process.env.HM_REPORT_SECRET || '', src = s ? 'env' : 'none'
+  if (!s) { try { s = fs.readFileSync(SECRET_FILE, 'utf8').trim() } catch (e) {} if (s) src = 'file' }
+  if (!s) { s = crypto.randomBytes(24).toString('hex'); try { fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(SECRET_FILE, s) } catch (e) {} src = 'generated' }
+  return { secret: s, source: src }
+}
+const RS = initReportSecret()
+const reportStatus = { on: !!RS.secret, source: RS.source }
+function splitWorker(nm) { nm = String(nm || ''); const d = nm.indexOf('.'); return d > 0 ? { address: nm.slice(0, d), worker: nm.slice(d + 1) } : { address: nm, worker: nm } }
+async function reportHeartbeat() {
+  if (!RS.secret) return
+  try {
+    const px = await proxyShares()
+    const workers = (px.workers || []).map(w => { const sw = splitWorker(w.name); return { worker: sw.worker || ('rig-' + w.id), address: sw.address || null, best_diff: w.bestDiff || 0, accepted: w.acc || 0, rejected: w.rej || 0, hashrate: w.hr1h || w.hr5m || 0, miner_type: null } })
+    const body = { instance_id: INSTANCE_ID, blocks_found: (LAST_SNAP && LAST_SNAP.blocksFound) || 0, network_difficulty: (LAST_SNAP && LAST_SNAP.difficulty) || 0, country: (homeGeo && homeGeo.cc) || null, workers, profile: loadProfile() }
+    const r = await fetch(REPORT_URL, { method: 'POST', headers: { authorization: 'Bearer ' + RS.secret, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) })
+    reportStatus.lastStatus = r.status; reportStatus.lastAt = Date.now(); reportStatus.workers = workers.length; delete reportStatus.lastError
+  } catch (e) { reportStatus.lastError = e.message; reportStatus.lastAt = Date.now() }
 }
 
 async function ensureWallet() {
@@ -149,6 +184,10 @@ async function snapshot() {
   try { const txns = await rpc('listtransactions', ['*', 300], WALLET).catch(() => []); s.blocksFound = (Array.isArray(txns) ? txns : []).filter(t => t.category === 'immature' || t.category === 'generate' || t.generated).length } catch (e) {}
   try { const g = await gatewayStats(); s.gw = g.up; s.workers = g.workers; s.minerhps = g.hashps } catch (e) { s.gw = false }
   s.stratum = STRATUM_HINT
+  s.leaderboard = LEADERBOARD_URL
+  s.profile = loadProfile()
+  s.report = { on: reportStatus.on, source: reportStatus.source, lastStatus: reportStatus.lastStatus, lastAt: reportStatus.lastAt, workers: reportStatus.workers, lastError: reportStatus.lastError }
+  LAST_SNAP = s
   return s
 }
 
@@ -349,7 +388,7 @@ function showSec(name){
 function setupNav(){
   var n=document.querySelectorAll('.navitem');
   for(var i=0;i<n.length;i++){(function(b){b.addEventListener('click',function(){showSec(b.getAttribute('data-sec'))})})(n[i])}
-  var ok=['overview','miners','node','rent','network'],hsh=(location.hash||'').replace('#','');
+  var ok=['overview','miners','node','rent','network','leaderboard','wallet'],hsh=(location.hash||'').replace('#','');
   showSec(ok.indexOf(hsh)>=0?hsh:'overview')
 }
 
@@ -370,6 +409,7 @@ async function tick(){
   if(s.immature>0)t('ovblockss',s.immature+' XBTC maturing');
   ta('.j-nodever',s.subver?String(s.subver).split('/').join(' '):'\u2014');
   NETDIFF=s.difficulty||NETDIFF;
+  renderReport(s.report);fillProfile(s.profile);
   t('ndiff',fd(s.difficulty));t('nnethr',fh(s.nethps));t('nmem',fn(s.mem));t('nsize',fb(s.size));t('nblocks',fn(s.blocks));
   var cd=g('cDiff');if(cd&&!cd.value&&s.difficulty){cd.value=Math.round(s.difficulty);if(typeof calc==='function')calc()}
   // Miners
@@ -423,6 +463,15 @@ async function tickShares(){var d;try{d=await (await fetch('api/shares',{cache:'
   t('mbest',d.bestDiff>0?fd(d.bestDiff):'\u2014');t('mbests','24h best '+(d.bestDiff24h>0?fd(d.bestDiff24h):'\u2014'));
   var fe=d.feed||[];t('sharerate',fe.length?(fn(d.accepted)+' accepted \u00b7 '+fn(d.rejected)+' rejected'):'waiting');
   renderShareBars(fe);renderShareFeed(fe);renderWorkers(d.workers);}
+
+// ── Leaderboard reporting + public profile ──
+var PROFILE_LOADED=false;
+function renderReport(rep){if(!rep)return;var ok=rep.on&&rep.lastStatus===200;var rs=g('repstat');
+  if(rs){rs.textContent=ok?'reporting':(rep.on?'connecting':'off');rs.className='pill '+(ok?'ok':'wait')}
+  var rm=g('repmsg');if(rm)rm.textContent=ok?'Reporting to the XBTC leaderboard \u2014 your miners show up there within a minute.':(rep.on?'Connecting to the leaderboard \u2014 your node registers itself automatically; miners appear within a minute of mining.':'Reporting is off on this node.')}
+function fillProfile(p){if(PROFILE_LOADED||!p)return;PROFILE_LOADED=true;if(g('pfName'))g('pfName').value=p.display_name||'';if(g('pfYt'))g('pfYt').value=p.youtube||'';if(g('pfX'))g('pfX').value=p.x||'';if(g('pfDc'))g('pfDc').value=p.discord||''}
+function setupProfile(){var b=g('pfSave');if(!b)return;b.addEventListener('click',function(){b.disabled=true;b.textContent='Saving\u2026';
+  fetch('profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({display_name:(g('pfName')||{}).value||'',youtube:(g('pfYt')||{}).value||'',x:(g('pfX')||{}).value||'',discord:(g('pfDc')||{}).value||''})}).then(function(r){return r.json()}).then(function(res){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent=(res&&res.ok)?'Saved \u2014 your profile appears on the leaderboard within a minute.':'Could not save.';setTimeout(function(){if(m)m.textContent=''},4000)}).catch(function(){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent='Could not save.'})})}
 
 // ── MRR rent-to-mine ──
 var MRRCONN=false,MRRBAL=null,SIZED=null,PLAN=null;
@@ -478,7 +527,7 @@ function loadRentals(){fetch('mrr/rentals',{cache:'no-store'}).then(function(r){
 function setupMrr(){var a=g('mrrconnect');if(a)a.addEventListener('click',mrrConnect);var b=g('mrrdisc');if(b)b.addEventListener('click',mrrDisconnect);var ws=g('mrrworkersave');if(ws)ws.addEventListener('click',mrrWorkerSave);var rb=g('rentbtn');if(rb)rb.addEventListener('click',getPlan);var cb=g('confirmbtn');if(cb)cb.addEventListener('click',doRent);['cProb','cDur','cDurU','cDiff'].forEach(function(id){var e=g(id);if(e){e.addEventListener('input',calc);e.addEventListener('change',calc)}});mrrStatus();setInterval(mrrStatus,30000)}
 function bindCopy(id,getval){var b=g(id);if(!b)return;b.addEventListener('click',function(){var v=getval();if(!v)return;navigator.clipboard.writeText(v);var o=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=o},1500)})}
 window.addEventListener('DOMContentLoaded',function(){
-  setupNav();setupMrr();
+  setupNav();setupMrr();setupProfile();
   bindCopy('copyaddr',function(){return ADDR});
   bindCopy('copystratum',function(){return g('stratumval').textContent});
   var bb=g('backupbtn');if(bb)bb.addEventListener('click',function(){if(!confirm('This downloads your wallet private keys (the seed). Save the file somewhere safe and offline, and never share it. Continue?'))return;window.location='backup'});
@@ -618,6 +667,30 @@ const SEC = {
     <h2>Recent blocks</h2>
     <div class=tbl><table><thead><tr><th>Height</th><th>Txs</th><th>Age</th></tr></thead><tbody id=blkrows><tr><td class=empty colspan=3>loading\u2026</td></tr></tbody></table></div></section>`,
 
+  leaderboard: `<section class=section id=sec-leaderboard><div class=sectitle>Leaderboard</div><div class=sub>Report this node to the public XBTC leaderboard</div>
+    <a href="${LEADERBOARD_URL}" target=_blank rel=noopener style="display:block;text-decoration:none;margin:2px 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(247,179,43,.5);background:linear-gradient(90deg,rgba(247,179,43,.14),transparent)">
+      <div style="font-weight:700;font-size:15px;color:var(--txt)">\u{1F3C6} Live XBTC leaderboard \u2014 see where you rank</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4">Every node reports its miners, best shares and blocks found. <span style="color:var(--ph)">Open the leaderboard \u2192</span></div>
+    </a>
+    <div class=panel>
+      <div class=row><span class=k>Reporting</span><span id=repstat class="pill wait">\u2014</span></div>
+      <p class=hint id=repmsg style="margin:4px 0 0">\u2014</p>
+    </div>
+    <h2>Public profile</h2>
+    <div class=panel>
+      <p class=hint style="margin:2px 0 12px">Add your creator handles so your miners show on the leaderboard as <b>you</b>, not just a wallet address.</p>
+      <label style="display:block;margin:4px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Display name</label>
+      <input id=pfName class=pfin type=text autocomplete=off spellcheck=false placeholder="e.g. Ray York" maxlength=40 value="">
+      <label style="display:block;margin:10px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">YouTube</label>
+      <input id=pfYt class=pfin type=text autocomplete=off spellcheck=false placeholder="@handle or channel link" value="">
+      <label style="display:block;margin:10px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">X (Twitter)</label>
+      <input id=pfX class=pfin type=text autocomplete=off spellcheck=false placeholder="@handle" value="">
+      <label style="display:block;margin:10px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Discord</label>
+      <input id=pfDc class=pfin type=text autocomplete=off spellcheck=false placeholder="username or invite link" value="">
+      <button class=btn id=pfSave type=button style="margin-top:14px">Save profile</button>
+      <p class=hint id=pfMsg style="margin-top:8px"></p>
+    </div></section>`,
+
   wallet: `<section class=section id=sec-wallet><div class=sectitle>Wallet</div><div class=sub>Your XBTC wallet \u2014 held on this node</div>
     <div class=panel style="display:none" id=wallet>
       <div class=crow><code id=waddr>\u2014</code><button class=btn id=copyaddr>Copy address</button></div>
@@ -723,6 +796,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabu
     <button class=navitem data-sec=node>Node</button>
     <button class=navitem data-sec=rent>Rent to mine</button>
     <button class=navitem data-sec=network>Network</button>
+    <button class=navitem data-sec=leaderboard>Leaderboard</button>
     <button class=navitem data-sec=wallet>Wallet</button>
   </nav>
   <div class=sidefoot><span class=pill><span class=dot id=dot></span><span id=statustxt>Connecting\u2026</span></span></div>
@@ -733,6 +807,7 @@ ${SEC.miners}
 ${SEC.node}
 ${SEC.rent}
 ${SEC.network}
+${SEC.leaderboard}
 ${SEC.wallet}
 <div style="color:var(--dim);font-size:11px;margin-top:26px;border-top:1px solid var(--grid);padding-top:14px;line-height:1.7">P2P 8555 \u00b7 RPC 8556 (internal) \u00b7 Stratum 23337. Node, gateway &amp; wallet all run on your Umbrel. Solo mining via a DATUM gateway, with a stratum proxy recording live per-worker shares.</div>
 </main>
@@ -750,6 +825,7 @@ const server = http.createServer(async (req, res) => {
   if (path === '/peers.json') { return json(await pullPeers()) }
   if (path === '/blocks.json') { return json(await pullBlocks(24)) }
   if (path === '/api/shares') { return json(await proxyShares()) }
+  if (path === '/profile' && req.method === 'POST') { const b = await readBody(req); return json({ ok: true, profile: saveProfileObj(b || {}) }) }
   if (path === '/mrr/status') { return json(await mrrStatus()) }
   if (path === '/mrr/regions') { try { return json(await mrrRegions()) } catch (e) { return json({ regions: [] }) } }
   if (path === '/mrr/rentals') { const c = loadCreds(); if (!c || !c.key) return json({ rentals: [] }); try { const d = await listRentals(c); const arr = Array.isArray(d) ? d : (d?.rentals || d?.records || []); return json({ rentals: arr.map(normRental).filter(Boolean).filter(r => !r.status || !/complet|expire|cancel|finish/i.test(r.status)) }) } catch (e) { return json({ rentals: [] }) } }
@@ -783,3 +859,5 @@ const server = http.createServer(async (req, res) => {
   res.end(PAGE)
 })
 server.listen(PORT, () => console.log('XBTC dashboard on :' + PORT))
+// leaderboard reporting heartbeat
+if (RS.secret) { setTimeout(reportHeartbeat, 8000); setInterval(reportHeartbeat, 60000) }
