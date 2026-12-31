@@ -22,7 +22,7 @@ RUN cmake -B build \
 FROM debian:bookworm-slim AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libevent-2.1-7 libevent-pthreads-2.1-7 libsqlite3-0 libzmq5 \
+      libevent-dev libsqlite3-0 libzmq5 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -r -m -d /data -s /usr/sbin/nologin xbtc
 COPY --from=build /src/build/bin/bitcoind    /usr/local/bin/xbtcd

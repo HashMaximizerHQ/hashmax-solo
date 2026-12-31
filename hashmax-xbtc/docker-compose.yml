@@ -11,7 +11,7 @@ services:
       APP_PORT: 3336
 
   node:
-    image: ghcr.io/hashmaximizerhq/xbtc:0.2.3
+    image: ghcr.io/hashmaximizerhq/xbtc:0.2.6
     restart: on-failure
     stop_grace_period: 1m
     environment:

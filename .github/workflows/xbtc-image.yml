@@ -31,5 +31,5 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: |
-            ghcr.io/hashmaximizerhq/xbtc:0.2.3
+            ghcr.io/hashmaximizerhq/xbtc:0.2.6
             ghcr.io/hashmaximizerhq/xbtc:latest
