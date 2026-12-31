@@ -1,0 +1,22 @@
+version: "3.7"
+
+# XBTC (Bitcoin Knots Cash) full node. The daemon runs on this app's private network;
+# JSON-RPC 8556 stays internal (reachable to other Umbrel apps as hashmax-xbtc_node_1:8556),
+# and P2P 8555 is published so you can accept inbound peers if you forward it on your router.
+services:
+  app_proxy:
+    environment:
+      APP_HOST: hashmax-xbtc_node_1
+      APP_PORT: 8556
+
+  node:
+    image: ghcr.io/hashmaximizerhq/xbtc:0.2.3
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      RPC_USER: "xbtc"
+      RPC_PASS: "xbtc_internal_rpc"
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    ports:
+      - "8555:8555"   # XBTC P2P — forward this on your router to accept inbound peers
