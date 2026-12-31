@@ -12,6 +12,7 @@ services:
 
   node:
     image: ghcr.io/hashmaximizerhq/xbtc:0.2.6
+    user: "0:0"
     restart: on-failure
     stop_grace_period: 1m
     environment:
