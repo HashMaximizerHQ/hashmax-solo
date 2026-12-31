@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashmax-xbtc
 category: Bitcoin
 name: XBTC Node
-version: "0.2.9"
+version: "0.2.10"
 tagline: Bitcoin Knots Cash (XBTC) full node — BLAKE2b PoW, 21M supply
 description: >-
   A full node for Bitcoin Knots Cash (XBTC) — a BLAKE2b proof-of-work coin forked from

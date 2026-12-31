@@ -120,7 +120,7 @@ async function tick(){
   card('Network hashrate', fmtH(s.hashps)),
   card('Mempool', fmtN(s.mem), 'txs waiting'),
   card('Chain size', fmtB(s.size), 'on disk'),
-  card('Node', (s.subver||'\u2014').replace(/\//g,''))
+  card('Node', (s.subver||'\u2014').split('/').join(''))
  ].join('')
  if(s.address){ ADDR=s.address; w.style.display=''; document.getElementById('waddr').textContent=s.address; document.getElementById('wbal').textContent='Balance: '+(s.balance!=null?s.balance+' XBTC':'\u2014') }
  else { w.style.display='none' }
@@ -134,7 +134,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
     res.end(JSON.stringify(s)); return
   }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   res.end(PAGE)
 })
 server.listen(PORT, () => console.log('XBTC dashboard on :' + PORT))
