@@ -7,6 +7,7 @@ exec xbtcd \
   -printtoconsole \
   -server=1 \
   -listen=1 \
+  -listenonion=0 \
   -port=8555 \
   -rpcport=8556 \
   -rpcbind=0.0.0.0 \

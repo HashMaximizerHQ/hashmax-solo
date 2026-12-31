@@ -15,9 +15,21 @@ services:
     user: "0:0"
     restart: on-failure
     stop_grace_period: 1m
-    environment:
-      RPC_USER: "xbtc"
-      RPC_PASS: "xbtc_internal_rpc"
+    entrypoint: ["xbtcd"]
+    command:
+      - "-datadir=/data"
+      - "-printtoconsole"
+      - "-server=1"
+      - "-listen=1"
+      - "-listenonion=0"          # don't create a Tor onion (its local bind collides with RPC :8556)
+      - "-port=8555"
+      - "-rpcport=8556"
+      - "-rpcbind=0.0.0.0"
+      - "-rpcallowip=0.0.0.0/0"
+      - "-rpcuser=xbtc"
+      - "-rpcpassword=xbtc_internal_rpc"
+      - "-dbcache=300"
+      - "-maxconnections=40"
     volumes:
       - ${APP_DATA_DIR}/data:/data
     ports:
