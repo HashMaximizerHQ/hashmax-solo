@@ -1,9 +1,9 @@
 manifestVersion: 1
 id: hashmax-solo
 category: Bitcoin
-name: HashMax Solo
+name: HashMax Solo SHA-256
 icon: https://cdn.jsdelivr.net/gh/HashMaximizerHQ/hashmax-solo@main/hashmax-solo/icon.svg
-version: "0.5.4"
+version: "0.5.5"
 tagline: Sovereign solo Bitcoin Cash mining — bundled node, 0.5% fee, your coins
 description: >-
   HashMax Solo is a self-contained solo Bitcoin Cash mining endpoint. It ships its own
@@ -34,8 +34,8 @@ defaultPassword: ""
 submitter: Ray York
 submission: https://github.com/HashMaximizerHQ/hashmax-solo
 releaseNotes: >-
-  0.5.4 — Adds PowerMining to the Rent to mine tab: rent SHA-256 hashrate by the day with 10% off your
-  first order. Updating keeps your synced node and settings.
+  0.5.5 — Renamed to "HashMax Solo SHA-256" and recolored the icon to Bitcoin Cash green, as part of the
+  HashMax Solo family (one app per mining algorithm). Your synced node and settings are kept.
 
 
     0.5.0 — New: a live Shares graph on the Miners tab — watch your shares stream in in real time,
