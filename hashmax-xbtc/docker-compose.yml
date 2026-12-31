@@ -20,20 +20,16 @@ services:
       - "-datadir=/data"
       - "-printtoconsole"
       - "-server=1"
-      - "-listen=1"
-      - "-listenonion=0"          # don't create a Tor onion (its local bind collides with RPC :8556)
-      - "-port=8555"
+      - "-listen=0"               # outbound-only P2P — no listen socket, so nothing can collide on :8556
       - "-rpcport=8556"
       - "-rpcbind=0.0.0.0"
       - "-rpcallowip=0.0.0.0/0"
       - "-rpcuser=xbtc"
       - "-rpcpassword=xbtc_internal_rpc"
       - "-dbcache=300"
-      - "-maxconnections=40"
+      - "-maxconnections=20"
     volumes:
       - ${APP_DATA_DIR}/data:/data
-    ports:
-      - "8555:8555"   # XBTC P2P — forward this on your router to accept inbound peers
 
   web:
     image: node:22-alpine

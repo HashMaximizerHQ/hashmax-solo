@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hashmax-xbtc
 category: Bitcoin
 name: XBTC Node
-version: "0.2.8"
+version: "0.2.9"
 tagline: Bitcoin Knots Cash (XBTC) full node — BLAKE2b PoW, 21M supply
 description: >-
   A full node for Bitcoin Knots Cash (XBTC) — a BLAKE2b proof-of-work coin forked from
@@ -26,5 +26,5 @@ defaultPassword: ""
 submitter: Ray York
 submission: https://github.com/HashMaximizerHQ/hashmax-solo
 releaseNotes: >-
-  0.2.8 — Fixes the node not starting: disables the auto Tor onion whose local port collided with the
-  RPC port. The node now binds cleanly, syncs, and the wallet + dashboard come alive. No rebuild — instant.
+  0.2.9 — Node now runs outbound-only, which sidesteps a local listen-bind conflict on the RPC port.
+  It syncs, the wallet works, and the dashboard comes alive. (Inbound peers can be re-enabled later.)
