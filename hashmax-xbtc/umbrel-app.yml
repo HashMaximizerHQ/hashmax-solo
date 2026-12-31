@@ -2,23 +2,23 @@ manifestVersion: 1
 id: hashmax-xbtc
 category: Bitcoin
 name: XBTC Node
-version: "0.2.3"
+version: "0.2.4"
 tagline: Bitcoin Knots Cash (XBTC) full node — BLAKE2b PoW, 21M supply
 description: >-
   A full node for Bitcoin Knots Cash (XBTC) — a BLAKE2b proof-of-work coin forked from
   Bitcoin Knots v29.4.1, ASIC-resistant, 21M supply, 10-minute blocks.
 
 
-  This app runs the XBTC daemon (xbtcd) and keeps a full validating copy of the chain, so
-  you can verify independently and point wallets, miners or block explorers at your own
-  node. P2P runs on 8555 and JSON-RPC on 8556 (reachable to other apps on your Umbrel).
-  It is a headless node — there is no web page to open; it runs in the background.
+  Runs the XBTC daemon (xbtcd) with a full validating copy of the chain, so you can verify
+  independently and point wallets, miners or explorers at your own node. Opening the app
+  shows a live dashboard — sync progress, block height, peers, difficulty and network
+  hashrate. P2P runs on 8555, JSON-RPC on 8556 (reachable to other apps on your Umbrel).
 developer: HashMaximizer
 website: https://rayyork.com
 dependencies: []
 repo: https://github.com/HashMaximizerHQ/hashmax-solo
 support: https://rayyork.com
-port: 8556
+port: 3336
 gallery: []
 path: ""
 defaultUsername: ""
@@ -26,4 +26,5 @@ defaultPassword: ""
 submitter: Ray York
 submission: https://github.com/HashMaximizerHQ/hashmax-solo
 releaseNotes: >-
-  First release — a one-click XBTC (Bitcoin Knots Cash) full node for Umbrel on Raspberry Pi.
+  0.2.4 — Adds a live status dashboard (sync %, block height, peers, difficulty, network
+  hashrate) as the app's page, so Open now shows the node's health at a glance.
