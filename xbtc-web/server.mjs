@@ -18,6 +18,8 @@ const STRATUM_HINT = process.env.XBTC_STRATUM_HINT || '<your-umbrel-ip>:23337'
 const REPORT_URL = (process.env.HM_REPORT_URL || 'https://www.hashmaximizer.com/api/xbtc/report').replace(/\/+$/, '')
 const LEADERBOARD_URL = process.env.HM_LEADERBOARD_URL || 'https://www.hashmaximizer.com/xbtc/leaderboard'
 const INSTANCE_ID = process.env.HM_INSTANCE_ID || 'hashmax-xbtc-1'
+const COINBASE_MATURITY = parseInt(process.env.XBTC_COINBASE_MATURITY || '100', 10)
+const SEND_FEE_RATE = parseFloat(process.env.XBTC_SEND_FEE_RATE || '0.00002') // XBTC/kvB (~2 sat/vB), fixed so sends don't depend on fee estimation on a thin mempool
 const GEO_BASE = process.env.XBTC_GEO_BASE || 'http://ip-api.com'
 const AUTH = 'Basic ' + Buffer.from(RPC_USER + ':' + RPC_PASS).toString('base64')
 
@@ -106,7 +108,9 @@ async function reportHeartbeat() {
   if (!RS.secret) return
   try {
     const px = await proxyShares()
-    const workers = (px.workers || []).map(w => { const sw = splitWorker(w.name); return { worker: sw.worker || ('rig-' + w.id), address: sw.address || null, best_diff: w.bestDiff || 0, accepted: w.acc || 0, rejected: w.rej || 0, hashrate: w.hr1h || w.hr5m || 0, miner_type: null } })
+    // worker names can collide (rented rigs all authorize with the payout address), so make
+    // each unique per proxy connection id — keeps the (instance,worker) primary key distinct.
+    const workers = (px.workers || []).map(w => { const sw = splitWorker(w.name); return { worker: (sw.worker || 'rig') + '#' + w.id, address: sw.address || null, best_diff: w.bestDiff || 0, accepted: w.acc || 0, rejected: w.rej || 0, hashrate: w.hr1h || w.hr5m || 0, miner_type: null } })
     const body = { instance_id: INSTANCE_ID, blocks_found: (LAST_SNAP && LAST_SNAP.blocksFound) || 0, network_difficulty: (LAST_SNAP && LAST_SNAP.difficulty) || 0, country: (homeGeo && homeGeo.cc) || null, workers, profile: loadProfile() }
     const r = await fetch(REPORT_URL, { method: 'POST', headers: { authorization: 'Bearer ' + RS.secret, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) })
     reportStatus.lastStatus = r.status; reportStatus.lastAt = Date.now(); reportStatus.workers = workers.length; delete reportStatus.lastError
@@ -181,7 +185,13 @@ async function snapshot() {
     s.nethps = mining.networkhashps; s.mem = mem.size
   } catch (e) { s.ok = false; return s }
   try { await ensureWallet(); s.address = await payoutAddress(); const bal = await rpc('getbalances', [], WALLET).catch(() => null); if (bal && bal.mine) { s.balance = bal.mine.trusted; s.immature = bal.mine.immature } } catch (e) {}
-  try { const txns = await rpc('listtransactions', ['*', 300], WALLET).catch(() => []); s.blocksFound = (Array.isArray(txns) ? txns : []).filter(t => t.category === 'immature' || t.category === 'generate' || t.generated).length } catch (e) {}
+  try {
+    const txns = await rpc('listtransactions', ['*', 300], WALLET).catch(() => [])
+    const arr = Array.isArray(txns) ? txns : []
+    s.blocksFound = arr.filter(t => t.category === 'immature' || t.category === 'generate' || t.generated).length
+    s.immatureList = arr.filter(t => t.category === 'immature').map(t => ({ height: t.blockheight, amount: t.amount, conf: t.confirmations })).sort((a, b) => (b.conf || 0) - (a.conf || 0))
+    s.maturity = COINBASE_MATURITY
+  } catch (e) {}
   try { const g = await gatewayStats(); s.gw = g.up; s.workers = g.workers; s.minerhps = g.hashps } catch (e) { s.gw = false }
   s.stratum = STRATUM_HINT
   s.leaderboard = LEADERBOARD_URL
@@ -321,7 +331,8 @@ function age(ts){var s=Math.max(0,Math.floor(Date.now()/1000-ts));if(s<60)return
 function fgap(s){s=Math.max(0,Math.round(s));if(s<60)return s+'s';var m=Math.floor(s/60),r=s%60;if(m<60)return m+'m'+(r?(' '+(r<10?'0':'')+r+'s'):'');var h=Math.floor(m/60);m=m%60;return h+'h'+(m?(' '+m+'m'):'')}
 function ivClass(s){if(s<300)return 'fast';if(s<900)return 'norm';if(s<1800)return 'slow';return 'vslow'}
 function card(k,v,vs){return '<div class=card><div class=k>'+k+'</div><div class=v>'+v+'</div>'+(vs?'<div class=vs>'+vs+'</div>':'')+'</div>'}
-var ADDR='',LASTPEERS=null,NETDIFF=0,LASTSHARES=null,SHARESORT={key:'hr5m',dir:-1};
+var ADDR='',LASTPEERS=null,NETDIFF=0,LASTSHARES=null,SHARESORT={key:'hr5m',dir:-1},LASTAVAIL=0,SEND_MAX=false,SEND_PENDING=null;
+function fx(n){if(n==null||!isFinite(n))return '0';var s=Number(n).toFixed(8);return s.indexOf('.')>=0?s.replace(/\.?0+$/,''):s}
 
 // ── Globe peer map (globe.gl) ──
 var GLOBE=null,GLOBE_READY=false;
@@ -415,7 +426,12 @@ async function tick(){
   // Miners
   t('mworkers',s.gw?fn(s.workers):'\u2014');t('mhr',s.gw?fh(s.minerhps):'\u2014');
   // Wallet
-  if(s.address){ADDR=s.address;var w=g('wallet');if(w)w.style.display='';t('waddr',s.address);t('wbal','Balance: '+((s.balance!=null?s.balance:0)+' XBTC')+(s.immature?(' ('+s.immature+' maturing)'):''))}
+  if(s.address){ADDR=s.address;var w=g('wallet');if(w)w.style.display='';t('waddr',s.address)}
+  var av=(s.balance!=null?s.balance:0),im=s.immature||0;LASTAVAIL=av;
+  t('wavail',fx(av)+' XBTC');t('wmat',fx(im)+' XBTC');t('wtotal',fx(av+im)+' XBTC');
+  t('wmatsub',(s.blocksFound||0)+' block'+(s.blocksFound===1?'':'s')+' found');
+  t('sendAvail','Available to send: '+fx(av)+' XBTC'+(im>0?(' \u00b7 '+fx(im)+' still maturing'):''));
+  renderMaturation(s.immatureList,s.maturity||100);
 }
 async function tickPeers(){
   var pi;try{pi=await (await fetch('peers.json',{cache:'no-store'})).json()}catch(e){return}
@@ -473,6 +489,33 @@ function fillProfile(p){if(PROFILE_LOADED||!p)return;PROFILE_LOADED=true;if(g('p
 function setupProfile(){var b=g('pfSave');if(!b)return;b.addEventListener('click',function(){b.disabled=true;b.textContent='Saving\u2026';
   fetch('profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({display_name:(g('pfName')||{}).value||'',youtube:(g('pfYt')||{}).value||'',x:(g('pfX')||{}).value||'',discord:(g('pfDc')||{}).value||''})}).then(function(r){return r.json()}).then(function(res){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent=(res&&res.ok)?'Saved \u2014 your profile appears on the leaderboard within a minute.':'Could not save.';setTimeout(function(){if(m)m.textContent=''},4000)}).catch(function(){b.disabled=false;b.textContent='Save profile';var m=g('pfMsg');if(m)m.textContent='Could not save.'})})}
 
+// ── Wallet: maturation + send ──
+function renderMaturation(list,mat){var el=g('matrows');if(!el)return;list=list||[];mat=mat||100;
+  if(!list.length){el.innerHTML='<tr><td class=empty colspan=4>no maturing coins</td></tr>';return}
+  el.innerHTML=list.map(function(c){var conf=c.conf||0;var left=Math.max(0,mat-conf);var pct=Math.min(100,Math.max(2,Math.round(conf/mat*100)));
+    var eta=left>0?('~'+left+' block'+(left===1?'':'s')):'ready';
+    return '<tr><td>#'+(c.height||'\u2014')+'</td><td>'+fx(c.amount)+' XBTC</td><td style="color:'+(left>0?'var(--ph)':'var(--ph2)')+'">'+eta+'</td>'
+      +'<td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--ph);border-radius:4px"></div></div><span style="color:var(--dim);font-size:11px;width:58px;text-align:right">'+conf+' / '+mat+'</span></div></td></tr>'}).join('')}
+function reviewSend(){var addr=((g('sendAddr')||{}).value||'').trim(),amt=parseFloat((g('sendAmt')||{}).value);t('sendMsg','');
+  if(!addr){t('sendMsg','Enter a recipient address.');return}
+  if(!SEND_MAX&&!(amt>0)){t('sendMsg','Enter an amount greater than 0.');return}
+  if(!SEND_MAX&&amt>LASTAVAIL){t('sendMsg','That is more than your available balance ('+fx(LASTAVAIL)+' XBTC). Maturing coins cannot be sent yet.');return}
+  var shown=SEND_MAX?('your full available balance ('+fx(LASTAVAIL)+' XBTC, less a small fee)'):(fx(amt)+' XBTC');
+  SEND_PENDING={address:addr,amount:amt,max:SEND_MAX};
+  t('sendConfirmTxt','Send '+shown+' to '+addr+' ? This broadcasts an on-chain transaction and cannot be undone.');
+  var c=g('sendConfirm');if(c)c.style.display='';}
+function doSend(){if(!SEND_PENDING)return;var b=g('sendGo');if(b){b.disabled=true;b.textContent='Sending\u2026'}
+  fetch('send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(SEND_PENDING)}).then(function(r){return r.json()}).then(function(res){
+    if(b){b.disabled=false;b.textContent='Confirm send \u2014 cannot be undone'}var c=g('sendConfirm');if(c)c.style.display='none';SEND_PENDING=null;SEND_MAX=false;
+    if(res.error){t('sendMsg',res.error);return}
+    t('sendMsg','Sent \u2713  txid '+res.txid);var a=g('sendAmt');if(a)a.value='';var ad=g('sendAddr');if(ad)ad.value='';
+  }).catch(function(){if(b){b.disabled=false;b.textContent='Confirm send \u2014 cannot be undone'}t('sendMsg','Send failed \u2014 try again.')})}
+function setupSend(){var mx=g('sendMaxBtn');if(mx)mx.addEventListener('click',function(){var a=g('sendAmt');if(a)a.value=fx(LASTAVAIL);SEND_MAX=true});
+  var am=g('sendAmt');if(am)am.addEventListener('input',function(){SEND_MAX=false});
+  var sb=g('sendBtn');if(sb)sb.addEventListener('click',reviewSend);
+  var sc=g('sendCancel');if(sc)sc.addEventListener('click',function(){var c=g('sendConfirm');if(c)c.style.display='none';SEND_PENDING=null});
+  var sg=g('sendGo');if(sg)sg.addEventListener('click',doSend);}
+
 // ── MRR rent-to-mine ──
 var MRRCONN=false,MRRBAL=null,SIZED=null,PLAN=null;
 function mrrStatus(){fetch('mrr/status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(s){var st=g('mrrstat');if(!st)return;
@@ -527,7 +570,7 @@ function loadRentals(){fetch('mrr/rentals',{cache:'no-store'}).then(function(r){
 function setupMrr(){var a=g('mrrconnect');if(a)a.addEventListener('click',mrrConnect);var b=g('mrrdisc');if(b)b.addEventListener('click',mrrDisconnect);var ws=g('mrrworkersave');if(ws)ws.addEventListener('click',mrrWorkerSave);var rb=g('rentbtn');if(rb)rb.addEventListener('click',getPlan);var cb=g('confirmbtn');if(cb)cb.addEventListener('click',doRent);['cProb','cDur','cDurU','cDiff'].forEach(function(id){var e=g(id);if(e){e.addEventListener('input',calc);e.addEventListener('change',calc)}});mrrStatus();setInterval(mrrStatus,30000)}
 function bindCopy(id,getval){var b=g(id);if(!b)return;b.addEventListener('click',function(){var v=getval();if(!v)return;navigator.clipboard.writeText(v);var o=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=o},1500)})}
 window.addEventListener('DOMContentLoaded',function(){
-  setupNav();setupMrr();setupProfile();
+  setupNav();setupMrr();setupProfile();setupSend();
   bindCopy('copyaddr',function(){return ADDR});
   bindCopy('copystratum',function(){return g('stratumval').textContent});
   var bb=g('backupbtn');if(bb)bb.addEventListener('click',function(){if(!confirm('This downloads your wallet private keys (the seed). Save the file somewhere safe and offline, and never share it. Continue?'))return;window.location='backup'});
@@ -546,7 +589,12 @@ const SEC = {
       <div class=card><div class=k>Your miners</div><div class=v id=ovworkers>\u2014</div><div class=vs id=ovworkerss>\u2014</div></div>
       <div class=card><div class=k>Your hashrate</div><div class=v id=ovmhr>\u2014</div><div class=vs>live, on your gateway</div></div>
       <div class="card" style="border-color:rgba(247,179,43,.5)"><div class=k>Blocks found</div><div class=v id=ovblocks style="color:var(--ph)">\u2014</div><div class=vs id=ovblockss>50 XBTC each \u2192 your wallet</div></div>
-    </div></section>`,
+    </div>
+    <a href="https://renttomine.com/?src=xbtc-node" target=_blank rel="noopener" style="display:block;text-decoration:none;margin:22px 0 0;padding:15px 17px;border-radius:12px;border:1px solid rgba(77,163,255,.5);background:linear-gradient(90deg,rgba(77,163,255,.14),transparent)">
+      <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ph2)">RentToMine \u00b7 live</div>
+      <div style="font-weight:700;font-size:15px;color:var(--txt);margin-top:3px">Does renting hashrate to mine beat buying the coin?</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.5">Live MiningRigRentals &amp; Clore prices vs what the hardware actually mines \u2014 one honest ROI number per coin, refreshed every 5 minutes. <span style="color:var(--ph2)">See the live board \u2192</span></div>
+    </a></section>`,
 
   miners: `<section class=section id=sec-miners><div class=sectitle>Miners</div><div class=sub>Live shares \u00b7 per-worker \u00b7 recorded by the stratum proxy</div>
     <div class=grid>
@@ -598,6 +646,11 @@ const SEC = {
     </div></section>`,
 
   rent: `<section class=section id=sec-rent><div class=sectitle>Rent to mine</div>
+    <a href="https://renttomine.com/?src=xbtc-rent" target=_blank rel="noopener" style="display:block;text-decoration:none;margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(77,163,255,.5);background:linear-gradient(90deg,rgba(77,163,255,.14),transparent)">
+      <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ph2)">RentToMine \u00b7 live</div>
+      <div style="font-weight:700;font-size:15px;color:var(--txt);margin-top:3px">Will renting beat buying the coin today?</div>
+      <div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.5">Before you rent: RentToMine scores live MiningRigRentals &amp; Clore prices against mining returns \u2014 one honest ROI number per coin. <span style="color:var(--ph2)">Check the live board \u2192</span></div>
+    </a>
     <a href="https://hashrate.powermining.io/?ref=ER1RNPJS" target=_blank rel="noopener sponsored" style="display:block;text-decoration:none;margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(247,179,43,.5);background:linear-gradient(90deg,rgba(247,179,43,.14),transparent)">
       <div style="font-weight:700;font-size:15px;color:var(--txt)">10% off your first PowerMining rental</div>
       <div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4">Rent hashrate across multiple coins \u2014 come through here for 10% off your first order. <span style="color:var(--ph)">Claim 10% off \u2192</span></div>
@@ -692,10 +745,37 @@ const SEC = {
     </div></section>`,
 
   wallet: `<section class=section id=sec-wallet><div class=sectitle>Wallet</div><div class=sub>Your XBTC wallet \u2014 held on this node</div>
-    <div class=panel style="display:none" id=wallet>
-      <div class=crow><code id=waddr>\u2014</code><button class=btn id=copyaddr>Copy address</button></div>
-      <div class=vs id=wbal style="margin-top:8px">Balance: \u2014</div>
-      <div class=crow style="margin-top:12px"><button class="btn blue" id=backupbtn>Download wallet backup</button></div>
+    <div class=mgrid>
+      <div class=card><div class=k>Available</div><div class=v id=wavail>\u2014</div><div class=vs>spendable now</div></div>
+      <div class="card" style="border-color:rgba(247,179,43,.5)"><div class=k>Maturing</div><div class=v id=wmat style="color:var(--ph)">\u2014</div><div class=vs id=wmatsub>from mined blocks</div></div>
+      <div class=card><div class=k>Total</div><div class=v id=wtotal>\u2014</div><div class=vs>available + maturing</div></div>
+    </div>
+    <div class=panel id=wallet style="display:none">
+      <div class=k>Your XBTC address</div>
+      <div class=crow style="margin-top:8px"><code id=waddr>\u2014</code><button class=btn id=copyaddr>Copy</button></div>
+    </div>
+    <h2>Send XBTC</h2>
+    <div class=panel>
+      <label style="display:block;margin:2px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Recipient address</label>
+      <input id=sendAddr class=pfin type=text autocomplete=off spellcheck=false placeholder="1\u2026 XBTC address">
+      <label style="display:block;margin:12px 0 2px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Amount (XBTC)</label>
+      <div class=inrow><input id=sendAmt class=pfin type=number min=0 step=any placeholder="0.00"><button class=btn id=sendMaxBtn type=button style="white-space:nowrap">Max</button></div>
+      <div class=vs id=sendAvail style="margin-top:6px">\u2014</div>
+      <button class=btn id=sendBtn type=button style="margin-top:14px;border-color:var(--warn);color:var(--warn);text-shadow:none">Review &amp; send \u2192</button>
+      <div id=sendConfirm style="display:none;margin-top:12px;padding:13px 15px;border:1px solid var(--warn);border-radius:10px;background:linear-gradient(180deg,rgba(255,122,107,.09),transparent)">
+        <div class=hint id=sendConfirmTxt style="margin:0 0 10px;color:var(--txt);word-break:break-all"></div>
+        <button class=btn id=sendGo type=button style="border-color:var(--warn);color:var(--warn);text-shadow:none">Confirm send \u2014 cannot be undone</button>
+        <button class=btn id=sendCancel type=button style="margin-left:8px">Cancel</button>
+      </div>
+      <p class=hint id=sendMsg style="margin-top:10px;word-break:break-all"></p>
+    </div>
+    <h2>Maturing coins</h2>
+    <div class=panel>
+      <p class=hint style="margin:2px 0 10px">Each mined block pays 50 XBTC, spendable after ${COINBASE_MATURITY} confirmations. Newest first.</p>
+      <div class=tbl><table><thead><tr><th>Block</th><th>Amount</th><th>Matures in</th><th style="width:40%">Confirmations</th></tr></thead><tbody id=matrows><tr><td class=empty colspan=4>no maturing coins</td></tr></tbody></table></div>
+    </div>
+    <div class=panel>
+      <div class=crow><button class="btn blue" id=backupbtn>Download wallet backup</button></div>
       <div class=warnbox>Hot wallet on your Umbrel. Mining rewards pay here. Back it up and keep the file offline \u2014 anyone with it controls the coins. Move large balances to cold storage.</div>
     </div></section>`,
 }
@@ -855,9 +935,32 @@ const server = http.createServer(async (req, res) => {
     try { const d = await walletBackup(); res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="xbtc-hashmax-payout-wallet-backup.json"', 'cache-control': 'no-store' }); res.end(JSON.stringify(d, null, 2)); return }
     catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); res.end('backup failed: ' + (e && e.message ? e.message : 'error')); return }
   }
+  if (path === '/send' && req.method === 'POST') {
+    const b = await readBody(req)
+    const addr = String((b && b.address) || '').trim()
+    const sendMax = !!(b && b.max)
+    const amount = Number(b && b.amount)
+    if (!addr) return json({ error: 'Enter a recipient XBTC address.' })
+    if (!sendMax && !(amount > 0)) return json({ error: 'Enter an amount greater than 0.' })
+    try {
+      const va = await rpc('validateaddress', [addr]).catch(() => null)
+      if (!va || !va.isvalid) return json({ error: 'That is not a valid XBTC address.' })
+      const bals = await rpc('getbalances', [], WALLET).catch(() => null)
+      const spendable = (bals && bals.mine && bals.mine.trusted) || 0
+      if (!(spendable > 0)) return json({ error: 'No spendable balance yet \u2014 your mined coins are still maturing.' })
+      if (!sendMax && amount > spendable) return json({ error: 'Amount exceeds your spendable balance of ' + spendable + ' XBTC.' })
+      try { await rpc('settxfee', [SEND_FEE_RATE], WALLET) } catch (e) {}
+      const txid = sendMax
+        ? await rpc('sendtoaddress', [addr, spendable, '', '', true], WALLET)
+        : await rpc('sendtoaddress', [addr, amount], WALLET)
+      return json({ ok: true, txid })
+    } catch (e) { return json({ error: (e && e.message) || 'send failed' }) }
+  }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   res.end(PAGE)
 })
 server.listen(PORT, () => console.log('XBTC dashboard on :' + PORT))
+// keep LAST_SNAP fresh even with no dashboard open, so the heartbeat reports accurate blocks/difficulty
+setTimeout(() => snapshot().catch(() => {}), 3000); setInterval(() => snapshot().catch(() => {}), 60000)
 // leaderboard reporting heartbeat
-if (RS.secret) { setTimeout(reportHeartbeat, 8000); setInterval(reportHeartbeat, 60000) }
+if (RS.secret) { setTimeout(reportHeartbeat, 9000); setInterval(reportHeartbeat, 60000) }
